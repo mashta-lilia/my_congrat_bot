@@ -1,6 +1,7 @@
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject
 from typing import Callable, Dict, Any, Awaitable
+from aiogram.fsm.context import FSMContext
 
 class TranslatorRunnerMiddleware(BaseMiddleware):
     async def __call__(
@@ -10,22 +11,27 @@ class TranslatorRunnerMiddleware(BaseMiddleware):
         data: Dict[str, Any]
     ) -> Any:
         
-        # 1. Достаем хаб (мы его передадим из main.py)
         hub = data.get("_translator_hub")
         
-        # 2. Опрделяем язык пользователя
-        # Сначала пробуем взять из state (если мы его туда сохранили через "хак")
-        # Или берем язык телеграма по умолчанию
-        user_lang = data.get("locale") 
+        # --- ИСПРАВЛЕНИЕ: Достаем язык из State ---
+        user_lang = None
+        
+        # 1. Получаем объект состояния (он уже есть в data)
+        state: FSMContext = data.get("state")
+        
+        # 2. Если состояние есть, читаем из него данные
+        if state:
+            user_data = await state.get_data()
+            user_lang = user_data.get("locale")
+        # -------------------------------------------
+
+        # 3. Если в стейте пусто, берем язык из настроек Телеграма
         if not user_lang and event.from_user:
              user_lang = event.from_user.language_code
 
-        # 3. Получаем объект перевода (i18n) для этого языка
-        # Если языка нет в хабе, fluentogram сам выберет английский
+        # 4. Получаем переводчик
         i18n = hub.get_translator_by_locale(locale=user_lang)
         
-        # 4. Кладем i18n в данные, чтобы хендлер его увидел
         data["i18n"] = i18n
         
-        # 5. Пропускаем сообщение дальше к хендлеру
         return await handler(event, data)
