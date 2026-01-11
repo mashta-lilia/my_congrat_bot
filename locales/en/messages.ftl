@@ -1,0 +1,46 @@
+# --- START & MENU ---
+start-hello = Hello! Please choose your language.
+lang-selected = Great! English selected. Type /create to start.
+
+# --- STEP 1: CHAT SELECTION ---
+step-1-choose = Step 1. Choose a chat from the list below:
+no-chats-found = ⚠️ I couldn't find any chats. Add me to a group first!
+
+# --- STEP 2: USER SELECTION ---
+step-2-choose-user = Step 2. Choose a person from the list below:
+no-users-found = ⚠️ I don't see any users yet.
+
+# --- STEP 3: REASON ---
+step-3-reason = Step 3. What is the occasion? (e.g., Birthday, Promotion)
+
+# --- STEP 4: STYLE ---
+step-4-style = Step 4. Choose the congratulation style:
+btn-funny = 😎 Funny
+btn-formal = 👔 Formal
+btn-heartfelt = 🤗 Heartfelt
+btn-custom = ✨ Custom
+
+# --- STEP 5: TEMPLATE ---
+step-5-template = Step 5. Choose the card template:
+btn-balloons = 🎈 Balloons
+btn-cake = 🎂 Cake
+btn-space = 🚀 Space
+btn-neutral = 🌌 Neutral
+
+# --- STEP 6: PHOTO ---
+step-6-photo = Step 6. Send a photo of the person (as an image) 📸
+               Or type 'no' to skip.
+err-photo = ⚠️ I expect either a photo or the text 'no'.
+
+# --- STEP 7: DATE (CALENDAR) ---
+step-7-date = Step 7. Choose a date from the calendar:
+
+# --- STEP 8: TIME ---
+step-8-time = ✅ Date selected: { $date }.
+              Now select the time:
+
+# --- FINAL SUMMARY ---
+summary-caption = <b>✅ Check the details:</b>
+summary-confirm = Is everything correct?
+btn-confirm = ✅ Yes, queue it
+btn-cancel = ❌ Cancel
