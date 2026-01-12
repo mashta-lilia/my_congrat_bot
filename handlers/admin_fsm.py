@@ -8,6 +8,7 @@ from aiogram.types import (
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 
+
 # Убедитесь, что файл states.py лежит рядом и класс называется так же
 from .states import CongratFSM 
 
@@ -82,7 +83,7 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
         # Берем самую большую версию фото
         photo_id = message.photo[-1].file_id
         await state.update_data(target_photo=photo_id)
-    elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip']:
+    elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip', 'ні', 'nein']:
         await state.update_data(target_photo=None)
     else:
         # Если прислали файл или стикер, или бред в тексте
@@ -147,6 +148,9 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
 
 
 # --- 10. CONFIRMATION ---
+from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove
+from aiogram.fsm.context import FSMContext
+
 @router.message(CongratFSM.confirm)
 async def process_confirm(message: Message, state: FSMContext, i18n):
     btn_yes_text = i18n.get("btn-confirm")
@@ -155,24 +159,35 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
     msg = message.text
     
     if msg == btn_yes_text:
-        # ТУТ ДОЛЖНА БЫТЬ ЛОГИКА СОХРАНЕНИЯ В БАЗУ ДАННЫХ ИЛИ ПЛАНИРОВЩИК
-        # save_to_db(await state.get_data()) 
+        # ЛОГИКА СОХРАНЕНИЯ
         
         await message.answer(
-            "✅ Great! The congratulation is queued.", 
+            text=i18n.get("final_ok"), 
             reply_markup=ReplyKeyboardRemove()
         )
-        # !!! ВАЖНО: Чистим, но сохраняем язык
         await clear_state_keep_locale(state)
 
     elif msg == btn_no_text:
         await message.answer(
-            "❌ Cancelled. Type /create to start over.", 
+            text=i18n.get("final_not_ok"), 
             reply_markup=ReplyKeyboardRemove()
         )
-        # !!! ВАЖНО: Чистим, но сохраняем язык
         await clear_state_keep_locale(state)
 
     else:
-        # Если пользователь ввел что-то левое вместо нажатия кнопки
-        await message.answer(i18n.get("summary-confirm"))
+        buttons_row = [
+            KeyboardButton(text=btn_yes_text), 
+            KeyboardButton(text=btn_no_text)
+        ]
+        
+        # Создаем разметку
+        keyboard = ReplyKeyboardMarkup(
+            keyboard=[buttons_row], 
+            resize_keyboard=True,
+            one_time_keyboard=True 
+        )
+
+        await message.answer(
+            text=i18n.get("summary-confirm"), 
+            reply_markup=keyboard 
+        )

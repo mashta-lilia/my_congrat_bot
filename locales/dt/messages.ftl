@@ -44,3 +44,6 @@ summary-caption = <b>✅ Überprüfen Sie die Daten:</b>
 summary-confirm = Ist alles korrekt?
 btn-confirm = ✅ Ja, einreihen
 btn-cancel = ❌ Abbrechen
+
+final_ok = ✅ Super! Begrüßungen sind in der Warteschlange.
+final_not_ok = ❌ Abgebrochen. Geben Sie /create ein, um von vorn zu beginnen.

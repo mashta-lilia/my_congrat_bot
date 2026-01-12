@@ -44,3 +44,6 @@ summary-caption = <b>✅ Check the details:</b>
 summary-confirm = Is everything correct?
 btn-confirm = ✅ Yes, queue it
 btn-cancel = ❌ Cancel
+
+final_ok = ✅ Great! The congratulation is queued.
+final_not_ok = ❌ Cancelled. Type /create to start over.
