@@ -1,0 +1,180 @@
+from aiogram import Router, F
+from aiogram.types import (
+    Message, 
+    ReplyKeyboardMarkup, 
+    KeyboardButton, 
+    ReplyKeyboardRemove
+)
+from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+
+from .states import CongratFSM
+
+router = Router()
+
+# --- 1. START: Запуск и Выбор чата ---
+@router.message(Command("create"))
+async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
+    user_data = await state.get_data()      # 1. Запоминаем текущие данные (язык)
+    user_lang = user_data.get("locale")     # 2. Вытаскиваем язык
+    
+    await state.clear()                     # 3. Чистим всё старое
+    
+    if user_lang:                           # 4. Возвращаем язык обратно
+        await state.update_data(locale=user_lang)
+        
+    # "Step 1. Choose a chat..."
+    await message.answer(i18n.get("step-1-choose"))
+    await state.set_state(CongratFSM.choose_chat)
+
+
+# --- 2. CHAT -> USER ---
+@router.message(CongratFSM.choose_chat)
+async def process_chat_choice(message: Message, state: FSMContext, i18n):
+    await state.update_data(target_chat=message.text)
+    
+    # "Step 2. Choose a person..."
+    await message.answer(i18n.get("step-2-choose-user"))
+    await state.set_state(CongratFSM.choose_user)
+
+
+# --- 3. USER -> REASON ---
+@router.message(CongratFSM.choose_user)
+async def process_user_choice(message: Message, state: FSMContext, i18n):
+    await state.update_data(target_user=message.text)
+    
+    # "Step 3. What is the occasion?..."
+    await message.answer(i18n.get("step-3-reason"))
+    await state.set_state(CongratFSM.input_reason)
+
+
+# --- 4. REASON -> STYLE ---
+@router.message(CongratFSM.input_reason)
+async def process_reason_input(message: Message, state: FSMContext, i18n):
+    await state.update_data(target_reason=message.text)
+    
+    # "Step 4. Choose style"
+    await message.answer(i18n.get("step-4-style"))
+    await state.set_state(CongratFSM.choose_style)
+
+
+# --- 5. STYLE -> TEMPLATE ---
+@router.message(CongratFSM.choose_style)
+async def process_style_choice(message: Message, state: FSMContext, i18n):
+    await state.update_data(target_style=message.text)
+    
+    # "Step 5. Choose template"
+    await message.answer(i18n.get("step-5-template"))
+    await state.set_state(CongratFSM.choose_template)
+
+
+# --- 6. TEMPLATE -> PHOTO ---
+@router.message(CongratFSM.choose_template)
+async def process_template_choice(message: Message, state: FSMContext, i18n):
+    await state.update_data(target_template=message.text)
+    
+    # "Step 6. Send photo or 'no'"
+    await message.answer(i18n.get("step-6-photo"))
+    await state.set_state(CongratFSM.input_photo)
+
+
+# --- 7. PHOTO -> DATE ---
+@router.message(CongratFSM.input_photo)
+async def process_photo_input(message: Message, state: FSMContext, i18n):
+    # Логика фото
+    if message.photo:
+        photo_id = message.photo[-1].file_id
+        await state.update_data(target_photo=photo_id)
+    elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip']:
+        await state.update_data(target_photo=None)
+    else:
+        await message.answer(i18n.get("err-photo"))
+        return 
+
+    # "Step 7. Choose a date..."
+    await message.answer(i18n.get("step-7-date"))
+    await state.set_state(CongratFSM.choose_date)
+
+
+# --- 8. DATE -> TIME (ЭТОТ КУСОК БЫЛ ПРОПУЩЕН) ---
+# Мы ловим состояние choose_date, сохраняем дату и просим время
+@router.message(CongratFSM.choose_date)
+async def process_date_choice(message: Message, state: FSMContext, i18n):
+    await state.update_data(target_date=message.text)
+    
+    # "Date selected. Now select time:"
+    await message.answer(i18n.get("step-8-time", date=message.text))
+    
+    await state.set_state(CongratFSM.choose_time)
+
+
+# --- 9. TIME -> SUMMARY (ФИНАЛЬНЫЙ ЭКРАН) ---
+@router.message(CongratFSM.choose_time)
+async def process_time_choice(message: Message, state: FSMContext, i18n):
+    await state.update_data(target_time=message.text)
+    
+    data = await state.get_data()
+    
+    # Сборка текста
+    caption = i18n.get("summary-caption")
+    confirm_q = i18n.get("summary-confirm")
+    has_photo = "✅ Yes" if data.get('target_photo') else "❌ No"
+    
+    summary_text = (
+        f"{caption}\n\n"
+        f"💬 <b>Chat:</b> {data.get('target_chat')}\n"
+        f"👤 <b>User:</b> {data.get('target_user')}\n"
+        f"🎉 <b>Reason:</b> {data.get('target_reason')}\n"
+        f"🎨 <b>Style:</b> {data.get('target_style')}\n"
+        f"🖼 <b>Template:</b> {data.get('target_template')}\n"
+        f"📸 <b>Photo:</b> {has_photo}\n"
+        f"📅 <b>Date:</b> {data.get('target_date')}\n"
+        f"⏰ <b>Time:</b> {data.get('target_time')}\n\n"
+        f"{confirm_q}"
+    )
+    
+    # Кнопки Да/Нет
+    btn_yes_text = i18n.get("btn-confirm") 
+    btn_no_text = i18n.get("btn-cancel")
+    
+    keyboard = ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text=btn_yes_text), KeyboardButton(text=btn_no_text)]
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True
+    )
+    
+    await message.answer(summary_text, reply_markup=keyboard)
+    
+    # Переход в режим ожидания подтверждения
+    await state.set_state(CongratFSM.confirm)
+
+
+# --- 10. CONFIRMATION (ОБРАБОТКА КНОПОК) ---
+@router.message(CongratFSM.confirm)
+async def process_confirm(message: Message, state: FSMContext, i18n):
+    btn_yes_text = i18n.get("btn-confirm")
+    btn_no_text = i18n.get("btn-cancel")
+    
+    msg = message.text
+    
+    if msg == btn_yes_text:
+        # Успех
+        await message.answer(
+            "✅ Great! The congratulation is queued.", 
+            reply_markup=ReplyKeyboardRemove()
+        )
+        await state.clear()
+
+    elif msg == btn_no_text:
+        # Отмена
+        await message.answer(
+            "❌ Cancelled. Type /create to start over.", 
+            reply_markup=ReplyKeyboardRemove()
+        )
+        await state.clear()
+
+    else:
+        # Непонятный ввод
+        await message.answer(i18n.get("summary-confirm"))
