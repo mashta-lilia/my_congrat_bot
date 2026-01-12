@@ -1,52 +1,49 @@
 import asyncio
 import logging
-import sys
-
-# Импорт класса настроек
-from aiogram.client.default import DefaultBotProperties
+import os
+from dotenv import load_dotenv
 from aiogram import Bot, Dispatcher
-from aiogram.fsm.storage.memory import MemoryStorage
 
-# Импортируем наши новые файлы
+from database.models import init_db
+from handlers.admin_fsm import router as admin_router
+
 from utils.i18n import create_translator_hub
 from middlewares.i18n import TranslatorRunnerMiddleware
 
-# Импортируем роутеры
-from handlers.admin_fsm import router as admin_router
-from handlers.start import router as start_router
-
 async def main():
-    # Настройка логгера
-    logging.basicConfig(level=logging.INFO, stream=sys.stdout)
+    load_dotenv()
+    logging.basicConfig(level=logging.INFO)
+    token = os.getenv("BOT_TOKEN")
 
-    # Создаем бота
-    bot = Bot(
-        token="8270732124:AAGYGYO_0JqxVpv0QK26huh4RLCIJ8pGGyo", 
-        default=DefaultBotProperties(parse_mode="HTML")
-    )
-    
-    dp = Dispatcher(storage=MemoryStorage())
+    if not token:
+        raise ValueError("Error: Token not found! Check the .env file")
 
-    # --- НАСТРОЙКА ЯЗЫКОВ ---
+    bot = Bot(token=token)
+    dp = Dispatcher()
+
     translator_hub = create_translator_hub()
-    
-    # ------------------------------------------------------
-    # Регистрируем мидлварь на типы событий, где есть 'from_user'
-    dp.message.outer_middleware(TranslatorRunnerMiddleware())
-    dp.callback_query.outer_middleware(TranslatorRunnerMiddleware())
-    # ------------------------------------------------------
-    
+
+    dp.message.middleware(TranslatorRunnerMiddleware())
+    dp.callback_query.middleware(TranslatorRunnerMiddleware())
+
     dp["_translator_hub"] = translator_hub
 
-    # --- РЕГИСТРАЦИЯ РОУТЕРОВ ---
-    dp.include_router(start_router)
     dp.include_router(admin_router)
 
-    print("🤖 Бот запускается...")
+    print("Cheking DateBase...")
+    await init_db()
+    
+    # --- ТЕСТ БЭКЕНДА ---------------------------
+    from database.methods import get_pending_tasks
+    tasks = await get_pending_tasks()
+    print(f"Бэкенд-тест: Найдено задач к отправке: {len(tasks)}")
+    # ------------------------------------
+
+    print("Bot is started with language support! Type /create")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("Бот остановлен")
+        print("Bot stopped")

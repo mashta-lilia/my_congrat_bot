@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta
+import aiosqlite
 from sqlalchemy import select, and_
 from database.models import async_session, Task, Chat
 
+DB_NAME = "bot.db"
 async def add_congratulation_task(chat_id, target_name, send_dt, reason="Birthday"):
     async with async_session() as session:
         now = datetime.now()
@@ -44,4 +46,37 @@ async def add_congratulation_task(chat_id, target_name, send_dt, reason="Birthda
         session.add(new_task)
         await session.commit()
         return True, f"Successful: Task for {target_name} is added at {send_dt}!"
+    
+async def get_pending_tasks():
+    try:
+        async with aiosqlite.connect(DB_NAME) as db:
+            db.row_factory = aiosqlite.Row
+            
+            now = datetime.now()
+            
+            query = """
+                SELECT * FROM tasks 
+                WHERE status = 'pending' 
+                AND send_date <= ?
+            """
+            
+            async with db.execute(query, (now,)) as cursor:
+                tasks = await cursor.fetchall()
+                return [dict(task) for task in tasks]
+                
+    except Exception as e:
+        print(f"Error when receiving tasks: {e}")
+        return []
 
+async def mark_task_as_done(task_id: int):
+    try:
+        async with aiosqlite.connect(DB_NAME) as db:
+            await db.execute(
+                "UPDATE tasks SET status = 'done' WHERE id = ?", 
+                (task_id,)
+            )
+            await db.commit()
+            return True
+    except Exception as e:
+        print(f"Error when updating task status {task_id}: {e}")
+        return False
