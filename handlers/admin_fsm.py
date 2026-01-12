@@ -17,13 +17,8 @@ router = Router()
 
 @router.message(Command("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
-    user_data = await state.get_data()      # 1. Запоминаем текущие данные (язык)
-    user_lang = user_data.get("locale")     # 2. Вытаскиваем язык
-    
-    await state.clear()                     # 3. Чистим всё старое
-    
-    if user_lang:                           # 4. Возвращаем язык обратно
-        await state.update_data(locale=user_lang)
+    # Clear the FSM state while preserving locale
+    await state.clear()
         
     await message.answer(i18n.get("step-1-choose"))
     await state.set_state(CongratFSM.choose_chat)
@@ -34,6 +29,7 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
     
     await message.answer(i18n.get("step-2-choose-user"))
     await state.set_state(CongratFSM.choose_user)
+
 
 
 @router.message(CongratFSM.choose_user)
@@ -68,13 +64,15 @@ async def process_template_choice(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.input_photo)
 async def process_photo_input(message: Message, state: FSMContext, i18n):
     if message.photo:
+        # Берем самую большую версию фото
         photo_id = message.photo[-1].file_id
         await state.update_data(target_photo=photo_id)
-    elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip']:
+    elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip', 'ні', 'nein']:
         await state.update_data(target_photo=None)
     else:
+        # Если прислали файл или стикер, или бред в тексте
         await message.answer(i18n.get("err-photo"))
-        return 
+        return # Выходим, состояние не меняем, пользователь пробует снова
 
     await message.answer(i18n.get("step-7-date"))
     await state.set_state(CongratFSM.choose_date)
@@ -84,7 +82,6 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
 async def process_date_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_date=message.text)
     await message.answer(i18n.get("step-8-time", date=message.text))
-    
     await state.set_state(CongratFSM.choose_time)
 
 
@@ -94,7 +91,6 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
     
     data = await state.get_data()
     
-
     caption = i18n.get("summary-caption")
     confirm_q = i18n.get("summary-confirm")
     has_photo = "✅ Yes" if data.get('target_photo') else "❌ No"
@@ -112,7 +108,6 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
         f"{confirm_q}"
     )
     
-
     btn_yes_text = i18n.get("btn-confirm") 
     btn_no_text = i18n.get("btn-cancel")
     
@@ -124,6 +119,8 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
         one_time_keyboard=True
     )
     
+    # Если было фото, можно отправить его вместе с саммари (опционально)
+    # Но для простоты оставим текст
     await message.answer(summary_text, reply_markup=keyboard)
 
     await state.set_state(CongratFSM.confirm)

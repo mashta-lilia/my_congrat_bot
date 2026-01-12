@@ -44,3 +44,7 @@ summary-caption = <b>✅ Перевірте дані:</b>
 summary-confirm = Все вірно?
 btn-confirm = ✅ Так, в чергу
 btn-cancel = ❌ Скасувати
+
+
+final_ok = ✅ Чудово! Вітання поставлено в чергу.
+final_not_ok = ❌ Скасовано. Введіть /create, щоб почати спочатку.
