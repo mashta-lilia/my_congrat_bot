@@ -8,20 +8,26 @@ from aiogram.types import (
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 
-from .states import CongratFSM
+# Убедитесь, что файл states.py лежит рядом и класс называется так же
+from .states import CongratFSM 
 
 router = Router()
+
+# --- ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ ---
+# Чтобы не дублировать код очистки с сохранением языка
+async def clear_state_keep_locale(state: FSMContext):
+    data = await state.get_data()
+    locale = data.get("locale")
+    await state.clear()
+    if locale:
+        await state.update_data(locale=locale)
+
 
 # --- 1. START: Запуск и Выбор чата ---
 @router.message(Command("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
-    user_data = await state.get_data()      # 1. Запоминаем текущие данные (язык)
-    user_lang = user_data.get("locale")     # 2. Вытаскиваем язык
-    
-    await state.clear()                     # 3. Чистим всё старое
-    
-    if user_lang:                           # 4. Возвращаем язык обратно
-        await state.update_data(locale=user_lang)
+    # Используем нашу функцию безопасной очистки
+    await clear_state_keep_locale(state)
         
     # "Step 1. Choose a chat..."
     await message.answer(i18n.get("step-1-choose"))
@@ -32,8 +38,6 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.choose_chat)
 async def process_chat_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_chat=message.text)
-    
-    # "Step 2. Choose a person..."
     await message.answer(i18n.get("step-2-choose-user"))
     await state.set_state(CongratFSM.choose_user)
 
@@ -42,8 +46,6 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.choose_user)
 async def process_user_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_user=message.text)
-    
-    # "Step 3. What is the occasion?..."
     await message.answer(i18n.get("step-3-reason"))
     await state.set_state(CongratFSM.input_reason)
 
@@ -52,8 +54,6 @@ async def process_user_choice(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.input_reason)
 async def process_reason_input(message: Message, state: FSMContext, i18n):
     await state.update_data(target_reason=message.text)
-    
-    # "Step 4. Choose style"
     await message.answer(i18n.get("step-4-style"))
     await state.set_state(CongratFSM.choose_style)
 
@@ -62,8 +62,6 @@ async def process_reason_input(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.choose_style)
 async def process_style_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_style=message.text)
-    
-    # "Step 5. Choose template"
     await message.answer(i18n.get("step-5-template"))
     await state.set_state(CongratFSM.choose_template)
 
@@ -72,8 +70,6 @@ async def process_style_choice(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.choose_template)
 async def process_template_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_template=message.text)
-    
-    # "Step 6. Send photo or 'no'"
     await message.answer(i18n.get("step-6-photo"))
     await state.set_state(CongratFSM.input_photo)
 
@@ -83,39 +79,37 @@ async def process_template_choice(message: Message, state: FSMContext, i18n):
 async def process_photo_input(message: Message, state: FSMContext, i18n):
     # Логика фото
     if message.photo:
+        # Берем самую большую версию фото
         photo_id = message.photo[-1].file_id
         await state.update_data(target_photo=photo_id)
     elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip']:
         await state.update_data(target_photo=None)
     else:
+        # Если прислали файл или стикер, или бред в тексте
         await message.answer(i18n.get("err-photo"))
-        return 
+        return # Выходим, состояние не меняем, пользователь пробует снова
 
-    # "Step 7. Choose a date..."
     await message.answer(i18n.get("step-7-date"))
     await state.set_state(CongratFSM.choose_date)
 
 
-# --- 8. DATE -> TIME (ЭТОТ КУСОК БЫЛ ПРОПУЩЕН) ---
-# Мы ловим состояние choose_date, сохраняем дату и просим время
+# --- 8. DATE -> TIME ---
 @router.message(CongratFSM.choose_date)
 async def process_date_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_date=message.text)
-    
-    # "Date selected. Now select time:"
+    # Передаем дату в перевод, если строка форматирования поддерживает {date}
     await message.answer(i18n.get("step-8-time", date=message.text))
-    
     await state.set_state(CongratFSM.choose_time)
 
 
-# --- 9. TIME -> SUMMARY (ФИНАЛЬНЫЙ ЭКРАН) ---
+# --- 9. TIME -> SUMMARY ---
 @router.message(CongratFSM.choose_time)
 async def process_time_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_time=message.text)
     
     data = await state.get_data()
     
-    # Сборка текста
+    # Формирование текста
     caption = i18n.get("summary-caption")
     confirm_q = i18n.get("summary-confirm")
     has_photo = "✅ Yes" if data.get('target_photo') else "❌ No"
@@ -133,7 +127,7 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
         f"{confirm_q}"
     )
     
-    # Кнопки Да/Нет
+    # Кнопки
     btn_yes_text = i18n.get("btn-confirm") 
     btn_no_text = i18n.get("btn-cancel")
     
@@ -145,13 +139,14 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
         one_time_keyboard=True
     )
     
+    # Если было фото, можно отправить его вместе с саммари (опционально)
+    # Но для простоты оставим текст
     await message.answer(summary_text, reply_markup=keyboard)
     
-    # Переход в режим ожидания подтверждения
     await state.set_state(CongratFSM.confirm)
 
 
-# --- 10. CONFIRMATION (ОБРАБОТКА КНОПОК) ---
+# --- 10. CONFIRMATION ---
 @router.message(CongratFSM.confirm)
 async def process_confirm(message: Message, state: FSMContext, i18n):
     btn_yes_text = i18n.get("btn-confirm")
@@ -160,21 +155,24 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
     msg = message.text
     
     if msg == btn_yes_text:
-        # Успех
+        # ТУТ ДОЛЖНА БЫТЬ ЛОГИКА СОХРАНЕНИЯ В БАЗУ ДАННЫХ ИЛИ ПЛАНИРОВЩИК
+        # save_to_db(await state.get_data()) 
+        
         await message.answer(
             "✅ Great! The congratulation is queued.", 
             reply_markup=ReplyKeyboardRemove()
         )
-        await state.clear()
+        # !!! ВАЖНО: Чистим, но сохраняем язык
+        await clear_state_keep_locale(state)
 
     elif msg == btn_no_text:
-        # Отмена
         await message.answer(
             "❌ Cancelled. Type /create to start over.", 
             reply_markup=ReplyKeyboardRemove()
         )
-        await state.clear()
+        # !!! ВАЖНО: Чистим, но сохраняем язык
+        await clear_state_keep_locale(state)
 
     else:
-        # Непонятный ввод
+        # Если пользователь ввел что-то левое вместо нажатия кнопки
         await message.answer(i18n.get("summary-confirm"))
