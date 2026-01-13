@@ -3,6 +3,8 @@ import logging
 import os
 from dotenv import load_dotenv
 from aiogram import Bot, Dispatcher
+from aiogram.fsm.storage.redis import RedisStorage
+from redis.asyncio import Redis
 
 from database.models import init_db
 from handlers.admin_fsm import router as admin_router
@@ -21,7 +23,9 @@ async def main():
         raise ValueError("Error: Token not found! Check the .env file")
 
     bot = Bot(token=token)
-    dp = Dispatcher()
+    redis = Redis(host='redis', port=6379)
+    storage = RedisStorage(redis=redis)
+    dp = Dispatcher(storage=storage)
 
     translator_hub = create_translator_hub()
 

@@ -10,3 +10,9 @@ services:
       - .env
     volumes:
       - ./bot.db:/app/bot.db  
+    depends_on:           
+      - redis
+  redis:                  
+    image: redis:alpine   
+    restart: always
+    container_name: my_redis_container
