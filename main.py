@@ -4,7 +4,6 @@ import os
 from dotenv import load_dotenv
 from aiogram import Bot, Dispatcher
 
-
 from database.models import init_db
 from handlers.admin_fsm import router as admin_router
 from services.scheduler import start_scheduler
@@ -35,16 +34,14 @@ async def main():
     print("Cheking DateBase...")
     await init_db()
     
-    # ------------------------------------
     asyncio.create_task(start_scheduler(bot))
-    print("Bot is started...")
-    # ------------------------------------
+    print("Scheduler is started...")
 
-    print("Bot is started with language support! Type /create")
+    print("Language support is started!")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("Bot stopped")
+        print(f"Bot stopped by KeyboardInterrupt")
