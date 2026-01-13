@@ -4,8 +4,10 @@ import os
 from dotenv import load_dotenv
 from aiogram import Bot, Dispatcher
 
+
 from database.models import init_db
 from handlers.admin_fsm import router as admin_router
+from services.scheduler import start_scheduler
 
 from utils.i18n import create_translator_hub
 from middlewares.i18n import TranslatorRunnerMiddleware
@@ -33,10 +35,9 @@ async def main():
     print("Cheking DateBase...")
     await init_db()
     
-    # --- ТЕСТ БЭКЕНДА ---------------------------
-    from database.methods import get_pending_tasks
-    tasks = await get_pending_tasks()
-    print(f"Бэкенд-тест: Найдено задач к отправке: {len(tasks)}")
+    # ------------------------------------
+    asyncio.create_task(start_scheduler(bot))
+    print("Bot is started...")
     # ------------------------------------
 
     print("Bot is started with language support! Type /create")

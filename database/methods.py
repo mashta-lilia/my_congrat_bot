@@ -57,7 +57,7 @@ async def get_pending_tasks():
             query = """
                 SELECT * FROM tasks 
                 WHERE status = 'pending' 
-                AND send_date <= ?
+                AND send_datetime <= ?
             """
             
             async with db.execute(query, (now,)) as cursor:
@@ -72,7 +72,7 @@ async def mark_task_as_done(task_id: int):
     try:
         async with aiosqlite.connect(DB_NAME) as db:
             await db.execute(
-                "UPDATE tasks SET status = 'done' WHERE id = ?", 
+                "UPDATE tasks SET status = 'done' WHERE task_id = ?", 
                 (task_id,)
             )
             await db.commit()
