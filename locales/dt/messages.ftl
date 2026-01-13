@@ -40,7 +40,7 @@ step-8-time = ✅ Datum ausgewählt: { $date }.
               Wählen Sie nun die Uhrzeit:
 
 # --- FINAL SUMMARY ---
-summary-caption = <b>✅ Überprüfen Sie die Daten:</b>
+summary-caption = ✅ Überprüfen Sie die Daten:
 summary-confirm = Ist alles korrekt?
 btn-confirm = ✅ Ja, einreihen
 btn-cancel = ❌ Abbrechen

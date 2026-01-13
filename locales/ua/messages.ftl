@@ -40,7 +40,7 @@ step-8-time = ✅ Дату обрано: { $date }.
               Тепер оберіть час:
 
 # --- FINAL SUMMARY ---
-summary-caption = <b>✅ Перевірте дані:</b>
+summary-caption = ✅ Перевірте дані:
 summary-confirm = Все вірно?
 btn-confirm = ✅ Так, в чергу
 btn-cancel = ❌ Скасувати

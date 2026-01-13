@@ -40,7 +40,7 @@ step-8-time = ✅ Date selected: { $date }.
               Now select the time:
 
 # --- FINAL SUMMARY ---
-summary-caption = <b>✅ Check the details:</b>
+summary-caption = ✅ Check the details:
 summary-confirm = Is everything correct?
 btn-confirm = ✅ Yes, queue it
 btn-cancel = ❌ Cancel
