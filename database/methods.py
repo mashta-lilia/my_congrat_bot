@@ -4,7 +4,7 @@ from sqlalchemy import select, and_
 from database.models import async_session, Task, Chat
 
 DB_NAME = "bot.db"
-async def add_congratulation_task(chat_id, target_name, send_dt, reason="Birthday"):
+async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason="Birthday"):
     async with async_session() as session:
         now = datetime.now()
         max_future = now + timedelta(days = 365 * 10)
@@ -38,6 +38,7 @@ async def add_congratulation_task(chat_id, target_name, send_dt, reason="Birthda
             session.add(Chat(chat_id=chat_id, title="New Chat"))
         new_task = Task(
             chat_id=chat_id,
+            user_id=user_id,
             target_name=target_name,
             reason=reason,
             send_datetime=send_dt,
@@ -80,3 +81,38 @@ async def mark_task_as_done(task_id: int):
     except Exception as e:
         print(f"Error when updating task status {task_id}: {e}")
         return False
+    
+
+async def add_chat(chat_id: int, title: str):
+    async with async_session() as session:
+
+        stmt = select(Chat).where(Chat.chat_id == chat_id)
+        result = await session.execute(stmt)
+        existing_chat = result.scalar_one_or_none()
+
+        if existing_chat:
+            if existing_chat.title != title:
+                existing_chat.title = title
+                await session.commit()
+        else:
+            new_chat = Chat(chat_id=chat_id, title=title)
+            session.add(new_chat)
+            await session.commit()
+
+async def get_all_chats():
+    async with async_session() as session:
+        result = await session.execute(select(Chat))
+        return result.scalars().all()
+    
+
+async def get_tasks_by_user(user_id: int):
+    async with async_session() as session:
+        stmt = select(Task).where(
+            and_(
+                Task.user_id == user_id,
+                Task.status == 'pending'
+            )
+        ).order_by(Task.send_datetime)
+        
+        result = await session.execute(stmt)
+        return result.scalars().all()

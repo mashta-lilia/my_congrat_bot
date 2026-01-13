@@ -1,6 +1,6 @@
 # --- START & MENU ---
 start-hello = Hello! Please choose your language.
-lang-selected = Great! English selected. Type /create to start.
+lang-selected = Great! English selected. Type /create if you want to add a greeting, or /del if you want to delete an existing one.
 
 # --- STEP 1: CHAT SELECTION ---
 step-1-choose = Step 1. Choose a chat from the list below:
@@ -40,10 +40,13 @@ step-8-time = ✅ Date selected: { $date }.
               Now select the time:
 
 # --- FINAL SUMMARY ---
-summary-caption = <b>✅ Check the details:</b>
+summary-caption = ✅ Check the details:
 summary-confirm = Is everything correct?
 btn-confirm = ✅ Yes, queue it
 btn-cancel = ❌ Cancel
 
 final_ok = ✅ Great! The congratulation is queued.
 final_not_ok = ❌ Cancelled. Type /create to start over.
+btn-choose-group = 📂 Select Group
+err-bot-not-in-chat = ❌ I am not a member of this group. Please add me there or choose another one.
+err-bot-no-access = ❌ I cannot access this chat. Please ensure I am added to the group.

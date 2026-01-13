@@ -1,6 +1,6 @@
 # --- START & MENU ---
 start-hello = Привіт! Будь ласка, оберіть мову.
-lang-selected = Чудово! Обрано українську мову. Напишіть /create
+lang-selected = Чудово! Обрано українську мову. Напишіть /create - Якщо хочете додати привітання або /del якщо хочете видалити готове.
 
 # --- STEP 1: CHAT SELECTION ---
 step-1-choose = Крок 1. Оберіть чат зі списку нижче:
@@ -40,7 +40,7 @@ step-8-time = ✅ Дату обрано: { $date }.
               Тепер оберіть час:
 
 # --- FINAL SUMMARY ---
-summary-caption = <b>✅ Перевірте дані:</b>
+summary-caption = ✅ Перевірте дані:
 summary-confirm = Все вірно?
 btn-confirm = ✅ Так, в чергу
 btn-cancel = ❌ Скасувати
@@ -48,3 +48,4 @@ btn-cancel = ❌ Скасувати
 
 final_ok = ✅ Чудово! Вітання поставлено в чергу.
 final_not_ok = ❌ Скасовано. Введіть /create, щоб почати спочатку.
+btn-choose-group = 📂 Обрати групу

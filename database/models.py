@@ -13,6 +13,7 @@ class Chat(Base):
 
 class Task(Base):
     __tablename__ = "tasks"
+    user_id = Column(BigInteger)
     task_id = Column(Integer, primary_key=True)
     chat_id = Column(BigInteger, ForeignKey("chats.chat_id"))
     target_name = Column(String)

@@ -1,15 +1,21 @@
 from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.filters import Command
-from aiogram.fsm.context import FSMContext  # <--- Добавил импорт
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
 from fluentogram import TranslatorHub
 
 router = Router()
 
+class SetupState(StatesGroup):
+    choosing_language = State()
+
 # --- 1. Команда /start ---
 @router.message(Command("start"))
-async def cmd_start(message: Message, i18n):
-    # Создаем клавиатуру с выбором языка
+async def cmd_start(message: Message, i18n, state: FSMContext):
+
+    await state.set_state(SetupState.choosing_language) 
+
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="🇺🇸 English", callback_data="lang_en"),
@@ -20,27 +26,34 @@ async def cmd_start(message: Message, i18n):
     await message.answer(i18n.get("start-hello"), reply_markup=keyboard)
 
 
+# --- 1.5. ПЕРЕХВАТЧИК СООБЩЕНИЙ ---
+@router.message(SetupState.choosing_language)
+async def reject_messages_until_lang_selected(message: Message):
+    try:
+        await message.delete()
+    except:
+        pass 
+    
+
 # --- 2. Обработка нажатия кнопок ---
 @router.callback_query(F.data.startswith("lang_"))
 async def language_selection(
     callback: CallbackQuery, 
     state: FSMContext, 
     i18n, 
-    _translator_hub: TranslatorHub  # <--- ИСПРАВЛЕНО: добавлено подчеркивание _
+    _translator_hub: TranslatorHub
 ):
-    
-    # 1. Получаем новый язык
     selected_lang = callback.data.split("_")[1]
     
-    # 2. Обновляем стейт (для будущих сообщений)
+    # Обновляем данные
     await state.update_data(locale=selected_lang)
+    
+    # !!! СБРАСЫВАЕМ СОСТОЯНИЕ !!!
+    # Теперь пользователь "свободен" и перехватчик выше больше не работает
+    await state.set_state(None) 
     
     await callback.answer()
     await callback.message.edit_reply_markup(reply_markup=None)
 
-    # 3. Генерируем переводчик "на лету" из хаба
-    # Обращаемся к хабу также через _translator_hub
     new_i18n = _translator_hub.get_translator_by_locale(selected_lang)
-
-    # 4. Отправляем ответ уже на новом языке
     await callback.message.answer(new_i18n.get("lang-selected"))

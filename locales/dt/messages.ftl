@@ -1,6 +1,6 @@
 # --- START & MENU ---
 start-hello = Hallo! Bitte wählen Sie Ihre Sprache.
-lang-selected = Super! Deutsch ausgewählt. Schreiben Sie /create
+lang-selected = Super! Deutsch ausgewählt. Schreiben Sie /create, wenn Sie eine Begrüßung hinzufügen möchten, oder /del, um eine vorhandene zu löschen.
 
 # --- STEP 1: CHAT SELECTION ---
 step-1-choose = Schritt 1. Wählen Sie einen Chat aus der Liste unten:
@@ -40,10 +40,11 @@ step-8-time = ✅ Datum ausgewählt: { $date }.
               Wählen Sie nun die Uhrzeit:
 
 # --- FINAL SUMMARY ---
-summary-caption = <b>✅ Überprüfen Sie die Daten:</b>
+summary-caption = ✅ Überprüfen Sie die Daten:
 summary-confirm = Ist alles korrekt?
 btn-confirm = ✅ Ja, einreihen
 btn-cancel = ❌ Abbrechen
 
 final_ok = ✅ Super! Begrüßungen sind in der Warteschlange.
 final_not_ok = ❌ Abgebrochen. Geben Sie /create ein, um von vorn zu beginnen.
+btn-choose-group = 📂 Gruppe auswählen
