@@ -20,6 +20,33 @@ from database.methods import add_congratulation_task, get_all_chats, add_chat, m
 
 router = Router()
 
+
+@router.message(Command("check"))
+async def cmd_check_my_tasks(message: Message):
+    user_id = message.from_user.id
+    tasks = await get_tasks_by_user(user_id)
+
+    if not tasks:
+        await message.answer("📭 У вас нет запланированных поздравлений.")
+        return
+
+    text_lines = ["📋 **Ваши запланированные поздравления:**\n"]
+    
+    for i, task in enumerate(tasks, start=1):
+        dt_str = task.send_datetime.strftime("%d.%m.%Y в %H:%M")
+        
+        line = (
+            f"{i}. {task.target_name}\n"
+            f"   📅 Дата: {dt_str}\n"
+            f"   💬 Причина: {task.reason}\n"
+            f"   🆔 ID задачи: {task.task_id}"
+        )
+        text_lines.append(line)
+
+    text_lines.append("\nЧтобы удалить задачу, используйте команду /del")
+    await message.answer("\n\n".join(text_lines), parse_mode="HTML")
+
+
 @router.message(Command("del"))
 async def cmd_delete_my_tasks(message: Message):
 
