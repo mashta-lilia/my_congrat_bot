@@ -22,6 +22,7 @@ router = Router()
 
 # --- ПЕРЕГЛЯД ЗАДАЧ ---
 @router.message(Command("check"))
+@router.message(F.text == "📋 Перевірити")
 async def cmd_check_my_tasks(message: Message, i18n):
     user_id = message.from_user.id
     tasks = await get_tasks_by_user(user_id)
@@ -50,6 +51,7 @@ async def cmd_check_my_tasks(message: Message, i18n):
 
 # --- ВИДАЛЕННЯ ЗАДАЧ (МЕНЮ) ---
 @router.message(Command("del"))
+@router.message(F.text == "❌ Видалити")
 async def cmd_delete_my_tasks(message: Message, i18n):
     if not message.from_user:
         await message.answer("Error: User information not available")
@@ -140,6 +142,7 @@ async def on_bot_joined(event: ChatMemberUpdated):
 
 # --- СТВОРЕННЯ ЗАДАЧІ ---
 @router.message(Command("create"))
+@router.message(F.text == "➕ Створити")
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     data = await state.get_data()
     current_locale = data.get("locale", "en") 
