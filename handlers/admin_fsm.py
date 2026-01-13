@@ -19,7 +19,6 @@ router = Router()
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     # Clear the FSM state while preserving locale
     await state.clear()
-        
     await message.answer(i18n.get("step-1-choose"))
     await state.set_state(CongratFSM.choose_chat)
 
@@ -138,7 +137,7 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
         try:
             send_dt = datetime.strptime(time_str, "%Y-%m-%d %H:%M")
             success, result_text = await add_congratulation_task(
-                chat_id=message.chat.id,
+                chat_id=message.chat.id, #СЮда надо айди чата куда отправлять
                 target_name=data.get('target_user'),
                 send_dt=send_dt
             )
