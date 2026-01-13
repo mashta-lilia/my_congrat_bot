@@ -17,7 +17,7 @@ from aiogram.types import ChatMemberUpdated
 from .states import CongratFSM
 from datetime import datetime
 from database.methods import add_congratulation_task, get_all_chats, add_chat, mark_task_as_done, get_tasks_by_user
-
+from aiogram_calendar import SimpleCalendar, SimpleCalendarCallback
 router = Router()
 
 # --- ПЕРЕГЛЯД ЗАДАЧ ---
@@ -255,15 +255,34 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
         await message.answer(i18n.get("err-photo"))
         return 
 
-    await message.answer(i18n.get("step-7-date"))
+    data = await state.get_data()
+    user_locale = data.get("locale", "en")
+
+    calendar = SimpleCalendar(locale=user_locale, show_alerts=True)
+    
+    await message.answer(
+        i18n.get("step-7-date"), 
+        reply_markup=await calendar.start_calendar()
+    )
+
     await state.set_state(CongratFSM.choose_date)
 
 
-@router.message(CongratFSM.choose_date)
-async def process_date_choice(message: Message, state: FSMContext, i18n):
-    await state.update_data(target_date=message.text)
-    await message.answer(i18n.get("step-8-time", date=message.text))
-    await state.set_state(CongratFSM.choose_time)
+@router.callback_query(CongratFSM.choose_date, SimpleCalendarCallback.filter())
+async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCalendarCallback, state: FSMContext, i18n):
+    
+    calendar = SimpleCalendar(locale=await state.get_value("locale", "en"), show_alerts=True)
+    selected, date = await calendar.process_selection(callback, callback_data)
+
+    if selected:
+        date_str = date.strftime("%Y-%m-%d")
+        
+        await state.update_data(target_date=date_str)
+        await callback.message.edit_text(f"✅ {i18n.get('date_label', 'Date')}: {date_str}")
+
+        await callback.message.answer(i18n.get("step-8-time", date=date_str))
+        
+        await state.set_state(CongratFSM.choose_time)
 
 
 @router.message(CongratFSM.choose_time)
