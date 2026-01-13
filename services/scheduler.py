@@ -15,7 +15,6 @@ async def start_scheduler(bot: Bot):
             text_to_send = f"🎉 Поздравляю! Сегодня праздник у: {user_name}!" #: Потом тут будем брать красивый текст из шаблона
             
             try:
-                
                 await bot.send_message(chat_id, text_to_send)
                 print(f"✅ Successful congratulations to {user_name} in chat {chat_id}")
                 await mark_task_as_done(task_id)
