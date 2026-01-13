@@ -20,9 +20,37 @@ from database.methods import add_congratulation_task, get_all_chats, add_chat, m
 
 router = Router()
 
-@router.message(Command("del"))
-async def cmd_delete_my_tasks(message: Message):
+# --- ПЕРЕГЛЯД ЗАДАЧ ---
+@router.message(Command("check"))
+async def cmd_check_my_tasks(message: Message, i18n):
+    user_id = message.from_user.id
+    tasks = await get_tasks_by_user(user_id)
 
+    if not tasks:
+        # Прибрано другий аргумент
+        await message.answer(i18n.get("no_planned"))
+        return
+
+    text_lines = [f"📋 **{i18n.get('list_header')}**\n"]
+    
+    for i, task in enumerate(tasks, start=1):
+        dt_str = task.send_datetime.strftime("%d.%m.%Y %H:%M")
+        
+        line = (
+            f"{i}. {task.target_name}\n"
+            f"   📅 {i18n.get('date_label')}: {dt_str}\n"
+            f"   💬 {i18n.get('reason_label')}: {task.reason}\n"
+            f"   🆔 {i18n.get('task_id')}: {task.task_id}"
+        )
+        text_lines.append(line)
+
+    text_lines.append("\n/del")
+    await message.answer("\n\n".join(text_lines), parse_mode="HTML")
+
+
+# --- ВИДАЛЕННЯ ЗАДАЧ (МЕНЮ) ---
+@router.message(Command("del"))
+async def cmd_delete_my_tasks(message: Message, i18n):
     if not message.from_user:
         await message.answer("Error: User information not available")
         return
@@ -30,14 +58,13 @@ async def cmd_delete_my_tasks(message: Message):
     tasks = await get_tasks_by_user(message.from_user.id)
 
     if not tasks:
-        await message.answer("У вас нет активных задач для удаления 🤷‍♂️")
+        await message.answer(i18n.get("no_active_del"))
         return
 
     builder = InlineKeyboardBuilder()
 
     for task in tasks:
         dt_str = task.send_datetime.strftime("%d.%m %H:%M")
-        
         btn_text = f"❌ {task.target_name} | {dt_str}"
         
         builder.row(InlineKeyboardButton(
@@ -48,25 +75,36 @@ async def cmd_delete_my_tasks(message: Message):
     builder.row(InlineKeyboardButton(text="Cancel", callback_data="cancel_del"))
     
     await message.answer(
-        "Нажмите на задачу, чтобы удалить её:", 
+        i18n.get("click_del"), 
         reply_markup=builder.as_markup()
     )
 
+
+# --- ОБРОБКА ВИДАЛЕННЯ ---
 @router.callback_query(F.data.startswith("del_task_"))
-async def process_delete(callback: CallbackQuery):
+async def process_delete(callback: CallbackQuery, i18n):
     if not callback.data:
         await callback.answer()
         return
-    task_id = int(callback.data.split("_")[-1])
+    
+    try:
+        task_id = int(callback.data.split("_")[-1])
+    except (ValueError, IndexError):
+        await callback.answer("Error parsing ID")
+        return
+
     is_deleted = await mark_task_as_done(task_id)
 
     if callback.message and isinstance(callback.message, Message):
         if is_deleted:
-            await callback.message.edit_text("✅ Задача удалена!")
+            await callback.message.edit_text(i18n.get("deleted_ok"))
         else:
-            await callback.message.edit_text("Ошибка при удалении.")
+            await callback.message.edit_text(i18n.get("del_error"))
+            
     await callback.answer()
 
+
+# --- АДМІН/ДЕБАГ ---
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
     try:
@@ -85,6 +123,7 @@ async def cmd_check_db(message: Message):
     except Exception as e:
         await message.answer(f"Error reading DB: {e}")
 
+
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
 async def on_bot_joined(event: ChatMemberUpdated):
     try:
@@ -97,13 +136,15 @@ async def on_bot_joined(event: ChatMemberUpdated):
             chat_id=event.chat.id, 
             text="Hello it is me"
         )
+
+
+# --- СТВОРЕННЯ ЗАДАЧІ ---
 @router.message(Command("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     data = await state.get_data()
     current_locale = data.get("locale", "en") 
     
     await state.clear()
-    
     await state.update_data(locale=current_locale)
     
     btn_request = KeyboardButton(
@@ -127,15 +168,17 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
 
 @router.message(CongratFSM.choose_chat, F.chat_shared)
 async def process_chat_choice(message: Message, state: FSMContext, i18n):
+    err_no_access = i18n.get("err-bot-no-access")
+
     if not message.chat_shared:
-        await message.answer(i18n.get("err-bot-no-access"))
+        await message.answer(err_no_access)
         return
     
     shared_chat_id = message.chat_shared.chat_id
     
     try:
         if not message.bot:
-            await message.answer(i18n.get("err-bot-no-access"))
+            await message.answer(err_no_access)
             return
             
         bot_member = await message.bot.get_chat_member(
@@ -144,15 +187,11 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
         )
         
         if bot_member.status in [ChatMemberStatus.LEFT, ChatMemberStatus.KICKED]:
-            await message.answer(
-                i18n.get("err-bot-not-in-chat")
-            )
+            await message.answer(i18n.get("err-bot-not-in-chat"))
             return
 
     except Exception:
-        await message.answer(
-            i18n.get("err-bot-no-access")
-        )
+        await message.answer(err_no_access)
         return
 
     target_chat_title = "Selected Group"
@@ -179,7 +218,6 @@ async def process_user_choice(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.input_reason)
 async def process_reason_input(message: Message, state: FSMContext, i18n):
     await state.update_data(target_reason=message.text)
-    
     await message.answer(i18n.get("step-4-style"))
     await state.set_state(CongratFSM.choose_style)
 
@@ -194,7 +232,6 @@ async def process_style_choice(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.choose_template)
 async def process_template_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_template=message.text)
-    
     await message.answer(i18n.get("step-6-photo"))
     await state.set_state(CongratFSM.input_photo)
 
@@ -256,7 +293,6 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
     )
     
     await message.answer(summary_text, reply_markup=keyboard)
-
     await state.set_state(CongratFSM.confirm)
 
 
@@ -275,7 +311,6 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
                 return
             
             send_dt = datetime.strptime(time_str, "%Y-%m-%d %H:%M")
-            
             target_chat_id = data.get('target_chat_id')
             
             success, result_text = await add_congratulation_task(
@@ -285,14 +320,16 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
                 send_dt=send_dt,
                 reason=data.get('target_reason', '')
             )
-            await message.answer(result_text, reply_markup=ReplyKeyboardRemove())
+            
+            await message.answer(i18n.get("final_ok"), reply_markup=ReplyKeyboardRemove())
+            
         except ValueError:
             await message.answer("Error: Wrong format date/time. Need YYYY-MM-DD HH:MM")
         
         await state.clear()
 
     elif message.text == btn_no_text:
-        await message.answer("Decline", reply_markup=ReplyKeyboardRemove())
+        await message.answer(i18n.get("final_not_ok"), reply_markup=ReplyKeyboardRemove())
         await state.clear()
     
     else:

@@ -48,3 +48,16 @@ btn-cancel = ❌ Abbrechen
 final_ok = ✅ Super! Begrüßungen sind in der Warteschlange.
 final_not_ok = ❌ Abgebrochen. Geben Sie /create ein, um von vorn zu beginnen.
 btn-choose-group = 📂 Gruppe auswählen
+
+err-bot-not-in-chat = ❌ Ich bin kein Mitglied dieser Gruppe. Bitte fügen Sie mich hinzu oder wählen Sie eine andere.
+err-bot-no-access = ❌ Ich habe keinen Zugriff auf diesen Chat. Bitte stellen Sie sicher, dass ich zur Gruppe hinzugefügt wurde.
+
+no_planned = Sie haben keine geplanten Grüße.
+list_header = Ihre geplanten Grüße:
+date_label = Datum
+reason_label = Grund
+task_id = Aufgaben-ID:
+no_active_del = Sie haben keine aktiven Aufgaben zum Löschen 🤷‍♂️
+click_del = Klicken Sie auf eine Aufgabe, um sie zu löschen:
+deleted_ok = ✅ Aufgabe gelöscht!
+del_error = Fehler beim Löschen.
