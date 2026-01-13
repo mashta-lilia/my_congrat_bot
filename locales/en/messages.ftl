@@ -48,5 +48,17 @@ btn-cancel = ❌ Cancel
 final_ok = ✅ Great! The congratulation is queued.
 final_not_ok = ❌ Cancelled. Type /create to start over.
 btn-choose-group = 📂 Select Group
+
 err-bot-not-in-chat = ❌ I am not a member of this group. Please add me there or choose another one.
 err-bot-no-access = ❌ I cannot access this chat. Please ensure I am added to the group.
+
+
+no_planned = You have no scheduled greetings.
+list_header = Your scheduled greetings:
+date_label = Date
+reason_label = Reason
+task_id = Task ID:
+no_active_del = You have no active tasks to delete 🤷‍♂️
+click_del = Click on a task to delete it:
+deleted_ok = ✅ Task deleted!
+del_error = Error while deleting.
