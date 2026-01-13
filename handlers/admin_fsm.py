@@ -4,20 +4,57 @@ from aiogram.types import (
     ReplyKeyboardMarkup, 
     KeyboardButton, 
     ReplyKeyboardRemove,
-    KeyboardButtonRequestChat
+    KeyboardButtonRequestChat,
+    CallbackQuery,
 )
-from aiogram.enums import ChatMemberStatus 
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiogram.types import InlineKeyboardButton
+from aiogram.enums import ChatMemberStatus
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.filters import ChatMemberUpdatedFilter, JOIN_TRANSITION
 from aiogram.types import ChatMemberUpdated
 from .states import CongratFSM
 from datetime import datetime
-from database.methods import add_congratulation_task, get_all_chats, add_chat
+from database.methods import add_congratulation_task, get_all_chats, add_chat, mark_task_as_done, get_tasks_by_user
 
 router = Router()
 
+@router.message(Command("del"))
+async def cmd_delete_my_tasks(message: Message):
 
+    tasks = await get_tasks_by_user(message.from_user.id)
+
+    if not tasks:
+        await message.answer("У вас нет активных задач для удаления 🤷‍♂️")
+        return
+
+    builder = InlineKeyboardBuilder()
+
+    for task in tasks:
+        dt_str = task.send_datetime.strftime("%d.%m %H:%M")
+        
+        btn_text = f"❌ {task.target_name} | {dt_str}"
+        
+        builder.row(InlineKeyboardButton(
+            text=btn_text, 
+            callback_data=f"del_task_{task.task_id}"
+        ))
+
+    builder.row(InlineKeyboardButton(text="Cancel", callback_data="cancel_del"))
+    
+    await message.answer(
+        "Нажмите на задачу, чтобы удалить её:", 
+        reply_markup=builder.as_markup()
+    )
+
+@router.callback_query(F.data.startswith("del_task_"))
+async def process_delete(callback: CallbackQuery):
+    task_id = int(callback.data.split("_")[-1])
+    if await mark_task_as_done(task_id):
+        await callback.message.edit_text("✅ Задача удалена!")
+    else:
+        await callback.message.edit_text("Ошибка при удалении.")
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
     try:
@@ -218,8 +255,10 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
             
             success, result_text = await add_congratulation_task(
                 chat_id=target_chat_id, 
+                user_id=message.from_user.id,
                 target_name=data.get('target_user'),
-                send_dt=send_dt
+                send_dt=send_dt,
+                reason=data.get('target_reason')
             )
             await message.answer(result_text, reply_markup=ReplyKeyboardRemove())
         except ValueError:

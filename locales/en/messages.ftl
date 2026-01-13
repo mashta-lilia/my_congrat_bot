@@ -1,6 +1,6 @@
 # --- START & MENU ---
 start-hello = Hello! Please choose your language.
-lang-selected = Great! English selected. Type /create to start.
+lang-selected = Great! English selected. Type /create if you want to add a greeting, or /del if you want to delete an existing one.
 
 # --- STEP 1: CHAT SELECTION ---
 step-1-choose = Step 1. Choose a chat from the list below:
