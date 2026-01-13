@@ -51,10 +51,15 @@ async def cmd_delete_my_tasks(message: Message):
 @router.callback_query(F.data.startswith("del_task_"))
 async def process_delete(callback: CallbackQuery):
     task_id = int(callback.data.split("_")[-1])
-    if await mark_task_as_done(task_id):
-        await callback.message.edit_text("✅ Задача удалена!")
-    else:
-        await callback.message.edit_text("Ошибка при удалении.")
+    is_deleted = await mark_task_as_done(task_id)
+
+    if callback.message:
+        if is_deleted:
+            await callback.message.edit_text("✅ Задача удалена!")
+        else:
+            await callback.message.edit_text("Ошибка при удалении.")
+    await callback.answer()
+
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
     try:
