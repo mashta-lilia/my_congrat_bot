@@ -6,8 +6,9 @@ from aiogram import Bot, Dispatcher
 
 from database.models import init_db
 from handlers.admin_fsm import router as admin_router
-from services.scheduler import start_scheduler
+from handlers.start import router as start_router 
 
+from services.scheduler import start_scheduler
 from utils.i18n import create_translator_hub
 from middlewares.i18n import TranslatorRunnerMiddleware
 
@@ -29,6 +30,7 @@ async def main():
 
     dp["_translator_hub"] = translator_hub
 
+    dp.include_router(start_router) 
     dp.include_router(admin_router)
 
     print("Cheking DateBase...")
@@ -38,6 +40,9 @@ async def main():
     print("Scheduler is started...")
 
     print("Language support is started!")
+    
+    await bot.delete_webhook(drop_pending_updates=True) 
+    
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
