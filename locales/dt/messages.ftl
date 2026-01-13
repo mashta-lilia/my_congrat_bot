@@ -61,3 +61,5 @@ no_active_del = Sie haben keine aktiven Aufgaben zum Löschen 🤷‍♂️
 click_del = Klicken Sie auf eine Aufgabe, um sie zu löschen:
 deleted_ok = ✅ Aufgabe gelöscht!
 del_error = Fehler beim Löschen.
+
+err-use-buttons = ⚠️ Bitte nutzen Sie die Schaltflächen, anstatt Text zu schreiben.
