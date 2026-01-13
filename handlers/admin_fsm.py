@@ -175,14 +175,14 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
     
     summary_text = (
         f"{caption}\n\n"
-        f"💬 <b>Chat:</b> {data.get('target_chat')}\n" 
-        f"👤 <b>User:</b> {data.get('target_user')}\n"
-        f"🎉 <b>Reason:</b> {data.get('target_reason')}\n"
-        f"🎨 <b>Style:</b> {data.get('target_style')}\n"
-        f"🖼 <b>Template:</b> {data.get('target_template')}\n"
-        f"📸 <b>Photo:</b> {has_photo}\n"
-        f"📅 <b>Date:</b> {data.get('target_date')}\n"
-        f"⏰ <b>Time:</b> {data.get('target_time')}\n\n"
+        f"💬 Chat: {data.get('target_chat')}\n" 
+        f"👤 User: {data.get('target_user')}\n"
+        f"🎉 Reason: {data.get('target_reason')}\n"
+        f"🎨 Style: {data.get('target_style')}\n"
+        f"🖼  Template: {data.get('target_template')}\n"
+        f"📸 Photo: {has_photo}\n"
+        f"📅 Date: {data.get('target_date')}\n"
+        f"⏰ Time: {data.get('target_time')}\n\n"
         f"{confirm_q}"
     )
     
