@@ -233,11 +233,6 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
         resize_keyboard=True,
         one_time_keyboard=True
     )
-<<<<<<< HEAD
-    
-=======
-
->>>>>>> eb965087e9705d490abe2520b99c9cb1628b5996
     await message.answer(summary_text, reply_markup=keyboard)
 
     await state.set_state(CongratFSM.confirm)
