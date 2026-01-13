@@ -26,7 +26,4 @@ SQLAlchemy==2.0.45
 typing-inspection==0.4.2
 typing_extensions==4.15.0
 yarl==1.22.0
-<<<<<<< HEAD
-=======
 aiogram-calendar==0.6.0
->>>>>>> fe56109b32fc3abcfa2306a48c54ffbc90b6ddf3
