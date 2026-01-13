@@ -1,6 +1,7 @@
 from aiogram.fsm.state import State, StatesGroup
 
 class CongratFSM(StatesGroup):
+    choosing_language = State()
     choose_chat = State()     # Шаг 1
     choose_user = State()     # Шаг 2 
     input_reason = State()    # Шаг 3

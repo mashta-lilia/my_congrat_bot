@@ -17,8 +17,13 @@ router = Router()
 
 @router.message(Command("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
-    # Clear the FSM state while preserving locale
+    data = await state.get_data()
+    current_locale = data.get("locale", "en") 
+    
     await state.clear()
+    
+    await state.update_data(locale=current_locale)
+    
     await message.answer(i18n.get("step-1-choose"))
     await state.set_state(CongratFSM.choose_chat)
 
@@ -63,15 +68,14 @@ async def process_template_choice(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.input_photo)
 async def process_photo_input(message: Message, state: FSMContext, i18n):
     if message.photo:
-        # Берем самую большую версию фото
+
         photo_id = message.photo[-1].file_id
         await state.update_data(target_photo=photo_id)
     elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip', 'ні', 'nein']:
         await state.update_data(target_photo=None)
     else:
-        # Если прислали файл или стикер, или бред в тексте
         await message.answer(i18n.get("err-photo"))
-        return # Выходим, состояние не меняем, пользователь пробует снова
+        return 
 
     await message.answer(i18n.get("step-7-date"))
     await state.set_state(CongratFSM.choose_date)
@@ -117,9 +121,7 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
         resize_keyboard=True,
         one_time_keyboard=True
     )
-    
-    # Если было фото, можно отправить его вместе с саммари (опционально)
-    # Но для простоты оставим текст
+
     await message.answer(summary_text, reply_markup=keyboard)
 
     await state.set_state(CongratFSM.confirm)
