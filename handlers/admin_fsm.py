@@ -23,6 +23,10 @@ router = Router()
 @router.message(Command("del"))
 async def cmd_delete_my_tasks(message: Message):
 
+    if not message.from_user:
+        await message.answer("Error: User information not available")
+        return
+
     tasks = await get_tasks_by_user(message.from_user.id)
 
     if not tasks:
@@ -50,10 +54,13 @@ async def cmd_delete_my_tasks(message: Message):
 
 @router.callback_query(F.data.startswith("del_task_"))
 async def process_delete(callback: CallbackQuery):
+    if not callback.data:
+        await callback.answer()
+        return
     task_id = int(callback.data.split("_")[-1])
     is_deleted = await mark_task_as_done(task_id)
 
-    if callback.message:
+    if callback.message and isinstance(callback.message, Message):
         if is_deleted:
             await callback.message.edit_text("✅ Задача удалена!")
         else:
@@ -81,14 +88,15 @@ async def cmd_check_db(message: Message):
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
 async def on_bot_joined(event: ChatMemberUpdated):
     try:
-        await add_chat(event.chat.id, event.chat.title)
+        await add_chat(event.chat.id, event.chat.title) # type: ignore
     except Exception as e:
         print(f"Error saving chat: {e}")
 
-    await event.bot.send_message(
-        chat_id=event.chat.id, 
-        text="Hello it is me"
-    )
+    if event.bot:
+        await event.bot.send_message(
+            chat_id=event.chat.id, 
+            text="Hello it is me"
+        )
 @router.message(Command("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     data = await state.get_data()
@@ -119,9 +127,17 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
 
 @router.message(CongratFSM.choose_chat, F.chat_shared)
 async def process_chat_choice(message: Message, state: FSMContext, i18n):
+    if not message.chat_shared:
+        await message.answer(i18n.get("err-bot-no-access"))
+        return
+    
     shared_chat_id = message.chat_shared.chat_id
     
     try:
+        if not message.bot:
+            await message.answer(i18n.get("err-bot-no-access"))
+            return
+            
         bot_member = await message.bot.get_chat_member(
             chat_id=shared_chat_id, 
             user_id=message.bot.id
@@ -238,10 +254,7 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
         resize_keyboard=True,
         one_time_keyboard=True
     )
-<<<<<<< HEAD
-=======
     
->>>>>>> b920efa3e4b44e8866810f590c914626e452f75e
     await message.answer(summary_text, reply_markup=keyboard)
 
     await state.set_state(CongratFSM.confirm)
@@ -257,6 +270,10 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
         time_str = f"{data.get('target_date')} {data.get('target_time')}"
 
         try:
+            if not message.from_user:
+                await message.answer("Error: User information not available")
+                return
+            
             send_dt = datetime.strptime(time_str, "%Y-%m-%d %H:%M")
             
             target_chat_id = data.get('target_chat_id')
@@ -266,7 +283,7 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
                 user_id=message.from_user.id,
                 target_name=data.get('target_user'),
                 send_dt=send_dt,
-                reason=data.get('target_reason')
+                reason=data.get('target_reason', '')
             )
             await message.answer(result_text, reply_markup=ReplyKeyboardRemove())
         except ValueError:
