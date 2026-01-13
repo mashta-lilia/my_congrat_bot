@@ -3,18 +3,50 @@ from aiogram.types import (
     Message, 
     ReplyKeyboardMarkup, 
     KeyboardButton, 
-    ReplyKeyboardRemove
+    ReplyKeyboardRemove,
+    KeyboardButtonRequestChat
 )
+from aiogram.enums import ChatMemberStatus 
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-
+from aiogram.filters import ChatMemberUpdatedFilter, JOIN_TRANSITION
+from aiogram.types import ChatMemberUpdated
 from .states import CongratFSM
 from datetime import datetime
-from database.methods import add_congratulation_task
+from database.methods import add_congratulation_task, get_all_chats, add_chat
 
 router = Router()
 
 
+@router.message(Command("chats"))
+async def cmd_check_db(message: Message):
+    try:
+        chats = await get_all_chats()
+        
+        if not chats:
+            await message.answer("The database is currently empty 🤷‍♂️")
+            return
+
+        text_lines = ["📂 Groups in database:"]
+        for chat in chats:
+            text_lines.append(f"- {chat.title} (ID: {chat.chat_id})")
+            
+        await message.answer("\n".join(text_lines))
+        
+    except Exception as e:
+        await message.answer(f"Error reading DB: {e}")
+
+@router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
+async def on_bot_joined(event: ChatMemberUpdated):
+    try:
+        await add_chat(event.chat.id, event.chat.title)
+    except Exception as e:
+        print(f"Error saving chat: {e}")
+
+    await event.bot.send_message(
+        chat_id=event.chat.id, 
+        text="Hello it is me"
+    )
 @router.message(Command("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     data = await state.get_data()
@@ -24,16 +56,59 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     
     await state.update_data(locale=current_locale)
     
-    await message.answer(i18n.get("step-1-choose"))
+    btn_request = KeyboardButton(
+        text=i18n.get("btn-choose-group"), 
+        request_chat=KeyboardButtonRequestChat(
+            request_id=1,
+            chat_is_channel=False, 
+            bot_is_member=True     
+        )
+    )
+    
+    keyboard = ReplyKeyboardMarkup(
+        keyboard=[[btn_request]],
+        resize_keyboard=True,
+        one_time_keyboard=True
+    )
+    
+    await message.answer(i18n.get("step-1-choose"), reply_markup=keyboard)
     await state.set_state(CongratFSM.choose_chat)
 
-@router.message(CongratFSM.choose_chat)
-async def process_chat_choice(message: Message, state: FSMContext, i18n):
-    await state.update_data(target_chat=message.text)
-    
-    await message.answer(i18n.get("step-2-choose-user"))
-    await state.set_state(CongratFSM.choose_user)
 
+@router.message(CongratFSM.choose_chat, F.chat_shared)
+async def process_chat_choice(message: Message, state: FSMContext, i18n):
+    shared_chat_id = message.chat_shared.chat_id
+    
+    try:
+        bot_member = await message.bot.get_chat_member(
+            chat_id=shared_chat_id, 
+            user_id=message.bot.id
+        )
+        
+        if bot_member.status in [ChatMemberStatus.LEFT, ChatMemberStatus.KICKED]:
+            await message.answer(
+                i18n.get("err-bot-not-in-chat")
+            )
+            return
+
+    except Exception:
+        await message.answer(
+            i18n.get("err-bot-no-access")
+        )
+        return
+
+    target_chat_title = "Selected Group"
+    try:
+        chat_info = await message.bot.get_chat(shared_chat_id)
+        target_chat_title = chat_info.title
+    except Exception:
+        pass
+
+    await state.update_data(target_chat_id=shared_chat_id)
+    await state.update_data(target_chat=target_chat_title) 
+    
+    await message.answer(i18n.get("step-2-choose-user"), reply_markup=ReplyKeyboardRemove())
+    await state.set_state(CongratFSM.choose_user)
 
 
 @router.message(CongratFSM.choose_user)
@@ -47,7 +122,6 @@ async def process_user_choice(message: Message, state: FSMContext, i18n):
 async def process_reason_input(message: Message, state: FSMContext, i18n):
     await state.update_data(target_reason=message.text)
     
-
     await message.answer(i18n.get("step-4-style"))
     await state.set_state(CongratFSM.choose_style)
 
@@ -58,6 +132,7 @@ async def process_style_choice(message: Message, state: FSMContext, i18n):
     await message.answer(i18n.get("step-5-template"))
     await state.set_state(CongratFSM.choose_template)
 
+
 @router.message(CongratFSM.choose_template)
 async def process_template_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_template=message.text)
@@ -65,10 +140,10 @@ async def process_template_choice(message: Message, state: FSMContext, i18n):
     await message.answer(i18n.get("step-6-photo"))
     await state.set_state(CongratFSM.input_photo)
 
+
 @router.message(CongratFSM.input_photo)
 async def process_photo_input(message: Message, state: FSMContext, i18n):
     if message.photo:
-
         photo_id = message.photo[-1].file_id
         await state.update_data(target_photo=photo_id)
     elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip', 'ні', 'nein']:
@@ -100,7 +175,7 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
     
     summary_text = (
         f"{caption}\n\n"
-        f"💬 <b>Chat:</b> {data.get('target_chat')}\n"
+        f"💬 <b>Chat:</b> {data.get('target_chat')}\n" 
         f"👤 <b>User:</b> {data.get('target_user')}\n"
         f"🎉 <b>Reason:</b> {data.get('target_reason')}\n"
         f"🎨 <b>Style:</b> {data.get('target_style')}\n"
@@ -138,14 +213,17 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
 
         try:
             send_dt = datetime.strptime(time_str, "%Y-%m-%d %H:%M")
+            
+            target_chat_id = data.get('target_chat_id')
+            
             success, result_text = await add_congratulation_task(
-                chat_id=message.chat.id, #СЮда надо айди чата куда отправлять
+                chat_id=target_chat_id, 
                 target_name=data.get('target_user'),
                 send_dt=send_dt
             )
             await message.answer(result_text, reply_markup=ReplyKeyboardRemove())
         except ValueError:
-            await message.answer("Error: Wrong fortmat date/time. Need YYYY-MM-DD HH:MM")
+            await message.answer("Error: Wrong format date/time. Need YYYY-MM-DD HH:MM")
         
         await state.clear()
 
@@ -155,4 +233,3 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
     
     else:
         await message.answer(i18n.get("summary-confirm"))
-        
