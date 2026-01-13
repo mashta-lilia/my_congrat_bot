@@ -80,3 +80,25 @@ async def mark_task_as_done(task_id: int):
     except Exception as e:
         print(f"Error when updating task status {task_id}: {e}")
         return False
+    
+
+async def add_chat(chat_id: int, title: str):
+    async with async_session() as session:
+
+        stmt = select(Chat).where(Chat.chat_id == chat_id)
+        result = await session.execute(stmt)
+        existing_chat = result.scalar_one_or_none()
+
+        if existing_chat:
+            if existing_chat.title != title:
+                existing_chat.title = title
+                await session.commit()
+        else:
+            new_chat = Chat(chat_id=chat_id, title=title)
+            session.add(new_chat)
+            await session.commit()
+
+async def get_all_chats():
+    async with async_session() as session:
+        result = await session.execute(select(Chat))
+        return result.scalars().all()
