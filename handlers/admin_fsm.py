@@ -23,6 +23,10 @@ router = Router()
 # --- ПЕРЕГЛЯД ЗАДАЧ ---
 @router.message(Command("check"))
 async def cmd_check_my_tasks(message: Message, i18n):
+    if not message.from_user:
+        await message.answer("Error: User information not available")
+        return
+    
     user_id = message.from_user.id
     tasks = await get_tasks_by_user(user_id)
 
