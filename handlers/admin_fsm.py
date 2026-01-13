@@ -18,9 +18,17 @@ from .states import CongratFSM
 from datetime import datetime
 from database.methods import add_congratulation_task, get_all_chats, add_chat, mark_task_as_done, get_tasks_by_user
 from aiogram_calendar import SimpleCalendar, SimpleCalendarCallback
+
 router = Router()
 
-# --- ПЕРЕГЛЯД ЗАДАЧ ---
+LOCALE_MAP = {
+    "uk": "uk_UA.UTF-8",
+    "ua": "uk_UA.UTF-8", 
+    "de": "de_DE.UTF-8",
+    "en": "en_US.UTF-8"
+}
+
+
 @router.message(Command("check"))
 @router.message(F.text == "📋 Перевірити")
 async def cmd_check_my_tasks(message: Message, i18n):
@@ -52,7 +60,6 @@ async def cmd_check_my_tasks(message: Message, i18n):
     await message.answer("\n\n".join(text_lines), parse_mode="HTML")
 
 
-# --- ВИДАЛЕННЯ ЗАДАЧ (МЕНЮ) ---
 @router.message(Command("del"))
 @router.message(F.text == "❌ Видалити")
 async def cmd_delete_my_tasks(message: Message, i18n):
@@ -84,7 +91,6 @@ async def cmd_delete_my_tasks(message: Message, i18n):
     )
 
 
-# --- ОБРОБКА ВИДАЛЕННЯ ---
 @router.callback_query(F.data.startswith("del_task_"))
 async def process_delete(callback: CallbackQuery, i18n):
     if not callback.data:
@@ -108,7 +114,6 @@ async def process_delete(callback: CallbackQuery, i18n):
     await callback.answer()
 
 
-# --- АДМІН/ДЕБАГ ---
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
     try:
@@ -138,7 +143,6 @@ async def on_bot_joined(event: ChatMemberUpdated):
         )
 
 
-# --- СТВОРЕННЯ ЗАДАЧІ ---
 @router.message(Command("create"))
 @router.message(F.text == "➕ Створити")
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
@@ -213,7 +217,7 @@ async def process_chat_choice_invalid(message: Message, i18n):
     except:
         pass
 
-    await message.answer(i18n.get("err-use-buttons", "⚠️ Please use the button below to choose a group."))
+    await message.answer(i18n.get("err-use-buttons"))
 
 
 @router.message(CongratFSM.choose_user)
@@ -256,13 +260,21 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
         return 
 
     data = await state.get_data()
-    user_locale = data.get("locale", "en")
+    short_lang = data.get("locale", "en")
+    
+    system_locale = LOCALE_MAP.get(short_lang, "en_US.UTF-8")
 
-    calendar = SimpleCalendar(locale=user_locale, show_alerts=True)
+    try:
+        calendar = SimpleCalendar(locale=system_locale, show_alerts=True)
+        markup = await calendar.start_calendar()
+    except Exception as e:
+        print(f"Locale error: {e}, using default")
+        calendar = SimpleCalendar(locale="en_US.UTF-8", show_alerts=True)
+        markup = await calendar.start_calendar()
     
     await message.answer(
         i18n.get("step-7-date"), 
-        reply_markup=await calendar.start_calendar()
+        reply_markup=markup
     )
 
     await state.set_state(CongratFSM.choose_date)
@@ -271,14 +283,21 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
 @router.callback_query(CongratFSM.choose_date, SimpleCalendarCallback.filter())
 async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCalendarCallback, state: FSMContext, i18n):
     
-    calendar = SimpleCalendar(locale=await state.get_value("locale", "en"), show_alerts=True)
+    data = await state.get_data()
+    short_lang = data.get("locale", "en")
+    
+    system_locale = LOCALE_MAP.get(short_lang, "en_US.UTF-8")
+    
+    calendar = SimpleCalendar(locale=system_locale, show_alerts=True)
     selected, date = await calendar.process_selection(callback, callback_data)
 
     if selected:
         date_str = date.strftime("%Y-%m-%d")
         
         await state.update_data(target_date=date_str)
-        await callback.message.edit_text(f"✅ {i18n.get('date_label', 'Date')}: {date_str}")
+
+        await callback.message.edit_text(f"✅ {i18n.get('date_label')}: {date_str}")
+
 
         await callback.message.answer(i18n.get("step-8-time", date=date_str))
         
@@ -344,7 +363,7 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
                 user_id=message.from_user.id,
                 target_name=data.get('target_user'),
                 send_dt=send_dt,
-                reason=data.get('target_reason', '')
+                reason=data.get('target_reason')
             )
             
             await message.answer(i18n.get("final_ok"), reply_markup=ReplyKeyboardRemove())
@@ -364,4 +383,4 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
         except:
             pass
 
-        await message.answer(i18n.get("err-use-buttons", "⚠️ Please use the buttons below."))
+        await message.answer(i18n.get("err-use-buttons"))
