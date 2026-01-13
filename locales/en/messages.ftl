@@ -62,3 +62,5 @@ no_active_del = You have no active tasks to delete 🤷‍♂️
 click_del = Click on a task to delete it:
 deleted_ok = ✅ Task deleted!
 del_error = Error while deleting.
+
+err-use-buttons = ⚠️ Будь ласка, скористайтесь кнопками меню, а не текстом.

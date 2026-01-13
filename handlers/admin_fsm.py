@@ -22,6 +22,7 @@ router = Router()
 
 # --- ПЕРЕГЛЯД ЗАДАЧ ---
 @router.message(Command("check"))
+@router.message(F.text == "📋 Перевірити")
 async def cmd_check_my_tasks(message: Message, i18n):
     if not message.from_user:
         await message.answer("Error: User information not available")
@@ -31,7 +32,6 @@ async def cmd_check_my_tasks(message: Message, i18n):
     tasks = await get_tasks_by_user(user_id)
 
     if not tasks:
-        # Прибрано другий аргумент
         await message.answer(i18n.get("no_planned"))
         return
 
@@ -54,9 +54,9 @@ async def cmd_check_my_tasks(message: Message, i18n):
 
 # --- ВИДАЛЕННЯ ЗАДАЧ (МЕНЮ) ---
 @router.message(Command("del"))
+@router.message(F.text == "❌ Видалити")
 async def cmd_delete_my_tasks(message: Message, i18n):
     if not message.from_user:
-        await message.answer("Error: User information not available")
         return
 
     tasks = await get_tasks_by_user(message.from_user.id)
@@ -113,17 +113,13 @@ async def process_delete(callback: CallbackQuery, i18n):
 async def cmd_check_db(message: Message):
     try:
         chats = await get_all_chats()
-        
         if not chats:
             await message.answer("The database is currently empty 🤷‍♂️")
             return
-
         text_lines = ["📂 Groups in database:"]
         for chat in chats:
             text_lines.append(f"- {chat.title} (ID: {chat.chat_id})")
-            
         await message.answer("\n".join(text_lines))
-        
     except Exception as e:
         await message.answer(f"Error reading DB: {e}")
 
@@ -144,6 +140,7 @@ async def on_bot_joined(event: ChatMemberUpdated):
 
 # --- СТВОРЕННЯ ЗАДАЧІ ---
 @router.message(Command("create"))
+@router.message(F.text == "➕ Створити")
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     data = await state.get_data()
     current_locale = data.get("locale", "en") 
@@ -169,11 +166,9 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     await message.answer(i18n.get("step-1-choose"), reply_markup=keyboard)
     await state.set_state(CongratFSM.choose_chat)
 
-
 @router.message(CongratFSM.choose_chat, F.chat_shared)
 async def process_chat_choice(message: Message, state: FSMContext, i18n):
     err_no_access = i18n.get("err-bot-no-access")
-
     if not message.chat_shared:
         await message.answer(err_no_access)
         return
@@ -210,6 +205,15 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
     
     await message.answer(i18n.get("step-2-choose-user"), reply_markup=ReplyKeyboardRemove())
     await state.set_state(CongratFSM.choose_user)
+
+@router.message(CongratFSM.choose_chat)
+async def process_chat_choice_invalid(message: Message, i18n):
+    try:
+        await message.delete()
+    except:
+        pass
+
+    await message.answer(i18n.get("err-use-buttons", "⚠️ Please use the button below to choose a group."))
 
 
 @router.message(CongratFSM.choose_user)
@@ -311,7 +315,6 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
 
         try:
             if not message.from_user:
-                await message.answer("Error: User information not available")
                 return
             
             send_dt = datetime.strptime(time_str, "%Y-%m-%d %H:%M")
@@ -337,4 +340,9 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
         await state.clear()
     
     else:
-        await message.answer(i18n.get("summary-confirm"))
+        try:
+            await message.delete() 
+        except:
+            pass
+
+        await message.answer(i18n.get("err-use-buttons", "⚠️ Please use the buttons below."))

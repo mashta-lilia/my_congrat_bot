@@ -4,6 +4,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from fluentogram import TranslatorHub
+from keyboards.reply import get_main_menu
 
 router = Router()
 
@@ -45,15 +46,16 @@ async def language_selection(
 ):
     selected_lang = callback.data.split("_")[1]
     
-    # Обновляем данные
     await state.update_data(locale=selected_lang)
     
-    # !!! СБРАСЫВАЕМ СОСТОЯНИЕ !!!
-    # Теперь пользователь "свободен" и перехватчик выше больше не работает
     await state.set_state(None) 
     
     await callback.answer()
     await callback.message.edit_reply_markup(reply_markup=None)
 
     new_i18n = _translator_hub.get_translator_by_locale(selected_lang)
-    await callback.message.answer(new_i18n.get("lang-selected"))
+
+    await callback.message.answer(
+        new_i18n.get("lang-selected"),
+        reply_markup=get_main_menu() 
+    )
