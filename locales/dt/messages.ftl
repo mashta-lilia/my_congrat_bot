@@ -65,6 +65,5 @@ del_error = Fehler beim Löschen.
 
 err-use-buttons = ⚠️ Bitte benutzen Sie die Menüschaltflächen, nicht den Text.
 
-"err-date-past": "⛔️ Sie können kein Datum in der Vergangenheit wählen!",
-"err-date-future": "⛔️ Die Planung ist auf 1 Jahr begrenzt.",
-"date_label": "Datum"
+err-date-past = ⛔️ Sie können kein Datum in der Vergangenheit wählen!
+err-date-future = ⛔️ Die Planung ist auf 1 Jahr begrenzt.

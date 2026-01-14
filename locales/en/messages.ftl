@@ -65,6 +65,5 @@ del_error = Error while deleting.
 
 err-use-buttons = ⚠️ Please use the menu buttons, not the text.
 
-"err-date-past": "⛔️ You cannot select a date in the past! Try again.",
-"err-date-future": "⛔️ Planning is limited to 1 year ahead. Please choose a closer date.",
-"date_label": "Date"
+err-date-past = ⛔️ You cannot select a date in the past! Try again.
+err-date-future = ⛔️ Planning is limited to 1 year ahead. Please choose a closer date.
