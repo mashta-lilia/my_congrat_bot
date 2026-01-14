@@ -191,6 +191,32 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
 
 @router.message(CongratFSM.choose_chat, F.chat_shared)
 async def process_chat_choice(message: Message, state: FSMContext, i18n):
+    err_no_access = i18n.get("err-bot-no-access")
+    
+    if not message.chat_shared:
+        await message.answer(err_no_access)
+        return
+    
+    shared_chat_id = message.chat_shared.chat_id
+    
+    try:
+        if not message.bot:
+            await message.answer(err_no_access)
+            return
+            
+        bot_member = await message.bot.get_chat_member(
+            chat_id=shared_chat_id, 
+            user_id=message.bot.id
+        )
+        
+        if bot_member.status in [ChatMemberStatus.LEFT, ChatMemberStatus.KICKED]:
+            await message.answer(i18n.get("err-bot-not-in-chat"))
+            return
+
+    except Exception:
+        await message.answer(err_no_access)
+        return
+
     target_chat_title = "Selected Group"
     try:
         chat_info = await message.bot.get_chat(shared_chat_id)
@@ -202,7 +228,7 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_chat=target_chat_title) 
     
     btn_select_user = KeyboardButton(
-        text=i18n.get("btn-choose-user", "👤 Обрати зі списку"), 
+        text=i18n.get("btn-choose-user"), 
         request_users=KeyboardButtonRequestUsers(
             request_id=2, 
             user_is_bot=False,
@@ -216,7 +242,7 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
         one_time_keyboard=True,
         input_field_placeholder="Оберіть людину або введіть ім'я..."
     )
-
+    
     await message.answer(i18n.get("step-2-choose-user"), reply_markup=keyboard)
     await state.set_state(CongratFSM.choose_user)
 
