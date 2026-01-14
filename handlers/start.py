@@ -11,33 +11,32 @@ router = Router()
 class SetupState(StatesGroup):
     choosing_language = State()
 
+# --- 1. Команда /start ---
 @router.message(Command("start"))
 async def cmd_start(message: Message, i18n, state: FSMContext):
+
     await state.set_state(SetupState.choosing_language) 
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="🇺🇸 English", callback_data="lang_en"),
-            InlineKeyboardButton(text="🇺🇦 Українська", callback_data="lang_uk"),
-            InlineKeyboardButton(text="🇩🇪 Deutsch", callback_data="lang_de"),
+            InlineKeyboardButton(text="🇺🇦 Українська", callback_data="lang_ua"),
+            InlineKeyboardButton(text="🇩🇪 Deutsch", callback_data="lang_dt"),
         ]
     ])
     await message.answer(i18n.get("start-hello"), reply_markup=keyboard)
 
 
+# --- 1.5. ПЕРЕХВАТЧИК СООБЩЕНИЙ ---
 @router.message(SetupState.choosing_language)
-async def reject_messages_until_lang_selected(message: Message, i18n, state: FSMContext):
+async def reject_messages_until_lang_selected(message: Message):
     try:
         await message.delete()
     except:
         pass 
     
-    data = await state.get_data()
-    if not data.get("lang_warning_sent"):
-        await message.answer(i18n.get("err-use-buttons"))
-        await state.update_data(lang_warning_sent=True)
 
-
+# --- 2. Обработка нажатия кнопок ---
 @router.callback_query(F.data.startswith("lang_"))
 async def language_selection(
     callback: CallbackQuery, 
@@ -48,6 +47,7 @@ async def language_selection(
     selected_lang = callback.data.split("_")[1]
     
     await state.update_data(locale=selected_lang)
+    
     await state.set_state(None) 
     
     await callback.answer()
