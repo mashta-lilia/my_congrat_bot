@@ -18,8 +18,8 @@ async def cmd_start(message: Message, i18n, state: FSMContext):
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="🇺🇸 English", callback_data="lang_en"),
-            InlineKeyboardButton(text="🇺🇦 Українська", callback_data="lang_uk"), 
-            InlineKeyboardButton(text="🇩🇪 Deutsch", callback_data="lang_de"), 
+            InlineKeyboardButton(text="🇺🇦 Українська", callback_data="lang_uk"),
+            InlineKeyboardButton(text="🇩🇪 Deutsch", callback_data="lang_de"),
         ]
     ])
     await message.answer(i18n.get("start-hello"), reply_markup=keyboard)

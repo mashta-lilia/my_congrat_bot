@@ -11,7 +11,8 @@ from aiogram.types import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.enums import ChatMemberStatus
-from aiogram.filters import Command, StateFilter 
+# 👇 Додано StateFilter
+from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.filters import ChatMemberUpdatedFilter, JOIN_TRANSITION
 from aiogram.types import ChatMemberUpdated
@@ -30,6 +31,7 @@ LOCALE_MAP = {
     "en": "en_US.UTF-8"
 }
 
+# --- ДОПОМІЖНА ФУНКЦІЯ: БЕЗПЕЧНЕ ВИДАЛЕННЯ ---
 async def safe_delete(message: Message):
     if message.chat.type != "private":
         try:
@@ -37,13 +39,15 @@ async def safe_delete(message: Message):
         except Exception as e:
             print(f"Delete failed: {e}")
 
+# --- ДОПОМІЖНА ФУНКЦІЯ: ЗБЕРЕЖЕННЯ ЛОКАЛІ ПРИ ОЧИСТЦІ ---
 async def clear_state_keep_locale(state: FSMContext):
     data = await state.get_data()
     locale = data.get("locale", "en")
     await state.clear()
-    await state.update_data(locale=locale)
+    # Відновлюємо локаль і скидаємо лічильники попереджень
+    await state.update_data(locale=locale, warning_sent=False, menu_warned=False)
 
-
+# --- ДОПОМІЖНА ФУНКЦІЯ: ПІДСУМОК ---
 async def approve_congratulation(message: Message, state: FSMContext, i18n):
     data = await state.get_data()
     
@@ -78,6 +82,8 @@ async def approve_congratulation(message: Message, state: FSMContext, i18n):
     await message.answer(summary_text, reply_markup=keyboard)
     await state.set_state(CongratFSM.confirm)
 
+
+# --- ПЕРЕГЛЯД ТА ВИДАЛЕННЯ ---
 @router.message(Command("check"))
 @router.message(F.text == "📋 Перевірити")
 async def cmd_check_my_tasks(message: Message, i18n):
@@ -121,7 +127,7 @@ async def process_delete(callback: CallbackQuery, i18n):
         await callback.message.edit_text(i18n.get("del_error"))
     await callback.answer()
 
-
+# --- АДМІН/ДЕБАГ ---
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
     try:
@@ -136,6 +142,7 @@ async def on_bot_joined(event: ChatMemberUpdated):
     await add_chat(event.chat.id, event.chat.title)
     if event.bot: await event.bot.send_message(event.chat.id, "Hello!")
 
+# --- СТВОРЕННЯ ЗАДАЧІ ---
 @router.message(Command("create"))
 @router.message(F.text == "➕ Створити")
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
@@ -163,6 +170,7 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
     await message.answer(i18n.get("step-2-choose-user"), reply_markup=ReplyKeyboardRemove())
     await state.set_state(CongratFSM.choose_user)
 
+# --- АНТИ-СПАМ: Вибір чату ---
 @router.message(CongratFSM.choose_chat)
 async def process_chat_invalid(message: Message, state: FSMContext, i18n):
     await safe_delete(message)
@@ -250,6 +258,7 @@ async def process_time_text(message: Message, state: FSMContext, i18n):
     await state.update_data(target_time=text, warning_sent=False)
     await approve_congratulation(message, state, i18n)
 
+# --- ПІДТВЕРДЖЕННЯ ---
 @router.message(CongratFSM.confirm)
 async def process_confirm(message: Message, state: FSMContext, i18n):
     btn_yes = i18n.get("btn-confirm")
@@ -268,13 +277,14 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
             await message.answer(i18n.get("final_ok"), reply_markup=ReplyKeyboardRemove())
         except ValueError:
             await message.answer("Error date format")
-
+        
         await clear_state_keep_locale(state)
 
     elif message.text == i18n.get("btn-cancel"):
         await message.answer(i18n.get("final_not_ok"), reply_markup=ReplyKeyboardRemove())
         await clear_state_keep_locale(state)
     else:
+        # --- АНТИ-СПАМ: Підтвердження ---
         await safe_delete(message)
         data = await state.get_data()
         if not data.get("warning_sent"):
@@ -289,5 +299,4 @@ async def process_menu_invalid(message: Message, state: FSMContext, i18n):
     data = await state.get_data()
     if not data.get("menu_warned"):
         await message.answer(i18n.get("err-use-buttons"))
-        # Запам'ятовуємо, що вже насварили
         await state.update_data(menu_warned=True)
