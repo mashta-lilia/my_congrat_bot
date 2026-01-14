@@ -29,11 +29,13 @@ async def cmd_start(message: Message, i18n, state: FSMContext):
 
 # --- 1.5. ПЕРЕХВАТЧИК СООБЩЕНИЙ ---
 @router.message(SetupState.choosing_language)
-async def reject_messages_until_lang_selected(message: Message):
+async def reject_messages_until_lang_selected(message: Message, i18n):
     try:
         await message.delete()
     except:
         pass 
+
+    await message.answer(i18n.get("err-use-buttons"))
     
 
 # --- 2. Обработка нажатия кнопок ---
