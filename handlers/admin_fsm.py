@@ -18,6 +18,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.filters import ChatMemberUpdatedFilter, JOIN_TRANSITION
 from aiogram.types import ChatMemberUpdated
 from .states import CongratFSM
+from aiogram.types import KeyboardButtonRequestUsers
 from datetime import datetime
 from database.methods import add_congratulation_task, get_all_chats, add_chat, mark_task_as_done, get_tasks_by_user
 from aiogram_calendar import SimpleCalendar, SimpleCalendarCallback
@@ -190,31 +191,6 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
 
 @router.message(CongratFSM.choose_chat, F.chat_shared)
 async def process_chat_choice(message: Message, state: FSMContext, i18n):
-    err_no_access = i18n.get("err-bot-no-access")
-    if not message.chat_shared:
-        await message.answer(err_no_access)
-        return
-    
-    shared_chat_id = message.chat_shared.chat_id
-    
-    try:
-        if not message.bot:
-            await message.answer(err_no_access)
-            return
-            
-        bot_member = await message.bot.get_chat_member(
-            chat_id=shared_chat_id, 
-            user_id=message.bot.id
-        )
-        
-        if bot_member.status in [ChatMemberStatus.LEFT, ChatMemberStatus.KICKED]:
-            await message.answer(i18n.get("err-bot-not-in-chat"))
-            return
-
-    except Exception:
-        await message.answer(err_no_access)
-        return
-
     target_chat_title = "Selected Group"
     try:
         chat_info = await message.bot.get_chat(shared_chat_id)
@@ -225,8 +201,51 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_chat_id=shared_chat_id)
     await state.update_data(target_chat=target_chat_title) 
     
-    await message.answer(i18n.get("step-2-choose-user"), reply_markup=ReplyKeyboardRemove())
+    btn_select_user = KeyboardButton(
+        text=i18n.get("btn-choose-user", "👤 Обрати зі списку"), 
+        request_users=KeyboardButtonRequestUsers(
+            request_id=2, 
+            user_is_bot=False,
+            request_name=True 
+        )
+    )
+
+    keyboard = ReplyKeyboardMarkup(
+        keyboard=[[btn_select_user]],
+        resize_keyboard=True,
+        one_time_keyboard=True,
+        input_field_placeholder="Оберіть людину або введіть ім'я..."
+    )
+
+    await message.answer(i18n.get("step-2-choose-user"), reply_markup=keyboard)
     await state.set_state(CongratFSM.choose_user)
+
+@router.message(CongratFSM.choose_user, F.users_shared)
+async def process_user_choice_button(message: Message, state: FSMContext, i18n):
+    if not message.users_shared or not message.users_shared.users:
+        await message.answer("Помилка вибору користувача.")
+        return
+
+    selected_user = message.users_shared.users[0]
+    user_id = selected_user.user_id
+
+    data = await state.get_data()
+    target_chat_id = data.get('target_chat_id')
+    user_name = "User"
+
+    try:
+        member_info = await message.bot.get_chat_member(chat_id=target_chat_id, user_id=user_id)
+        user_name = member_info.user.full_name
+    except Exception:
+        user_name = f"User (ID: {user_id})"
+
+    await state.update_data(target_user=user_name)
+    
+    await message.answer(
+        f"✅ Обрано: {user_name}\n\n{i18n.get('step-3-reason')}", 
+        reply_markup=ReplyKeyboardRemove()
+    )
+    await state.set_state(CongratFSM.input_reason)
 
 @router.message(CongratFSM.choose_chat)
 async def process_chat_choice_invalid(message: Message, i18n):
@@ -237,11 +256,20 @@ async def process_chat_choice_invalid(message: Message, i18n):
 
     await message.answer(i18n.get("err-use-buttons"))
 
+@router.message(CongratFSM.choose_user, F.text)
+async def process_user_choice_text(message: Message, state: FSMContext, i18n):
+    text = message.text.strip()
+    
+    if len(text) < 2:
+        await message.answer("⚠️ Ім'я занадто коротке. Будь ласка, введіть коректне ім'я або скористайтеся кнопкою.")
+        return
 
-@router.message(CongratFSM.choose_user)
-async def process_user_choice(message: Message, state: FSMContext, i18n):
-    await state.update_data(target_user=message.text)
-    await message.answer(i18n.get("step-3-reason"))
+    await state.update_data(target_user=text)
+    
+    await message.answer(
+        f"✅ Введено: {text}\n\n{i18n.get('step-3-reason')}", 
+        reply_markup=ReplyKeyboardRemove()
+    )
     await state.set_state(CongratFSM.input_reason)
 
 
