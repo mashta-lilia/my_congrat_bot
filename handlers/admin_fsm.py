@@ -11,7 +11,7 @@ from aiogram.types import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.enums import ChatMemberStatus
-from aiogram.filters import Command
+from aiogram.filters import Command, StateFilter 
 from aiogram.fsm.context import FSMContext
 from aiogram.filters import ChatMemberUpdatedFilter, JOIN_TRANSITION
 from aiogram.types import ChatMemberUpdated
@@ -36,6 +36,13 @@ async def safe_delete(message: Message):
             await message.delete()
         except Exception as e:
             print(f"Delete failed: {e}")
+
+async def clear_state_keep_locale(state: FSMContext):
+    data = await state.get_data()
+    locale = data.get("locale", "en")
+    await state.clear()
+    await state.update_data(locale=locale)
+
 
 async def approve_congratulation(message: Message, state: FSMContext, i18n):
     data = await state.get_data()
@@ -70,7 +77,6 @@ async def approve_congratulation(message: Message, state: FSMContext, i18n):
     
     await message.answer(summary_text, reply_markup=keyboard)
     await state.set_state(CongratFSM.confirm)
-
 
 @router.message(Command("check"))
 @router.message(F.text == "📋 Перевірити")
@@ -115,6 +121,7 @@ async def process_delete(callback: CallbackQuery, i18n):
         await callback.message.edit_text(i18n.get("del_error"))
     await callback.answer()
 
+
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
     try:
@@ -132,10 +139,7 @@ async def on_bot_joined(event: ChatMemberUpdated):
 @router.message(Command("create"))
 @router.message(F.text == "➕ Створити")
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
-    data = await state.get_data()
-    locale = data.get("locale", "en")
-    await state.clear()
-    await state.update_data(locale=locale, warning_sent=False)
+    await clear_state_keep_locale(state)
     
     btn = KeyboardButton(text=i18n.get("btn-choose-group"), request_chat=KeyboardButtonRequestChat(request_id=1, chat_is_channel=False, bot_is_member=True))
     await message.answer(i18n.get("step-1-choose"), reply_markup=ReplyKeyboardMarkup(keyboard=[[btn]], resize_keyboard=True, one_time_keyboard=True))
@@ -162,12 +166,10 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.choose_chat)
 async def process_chat_invalid(message: Message, state: FSMContext, i18n):
     await safe_delete(message)
-
     data = await state.get_data()
     if not data.get("warning_sent"):
         await message.answer(i18n.get("err-use-buttons"))
         await state.update_data(warning_sent=True)
-
 
 @router.message(CongratFSM.choose_user)
 async def process_user_choice(message: Message, state: FSMContext, i18n):
@@ -266,14 +268,26 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
             await message.answer(i18n.get("final_ok"), reply_markup=ReplyKeyboardRemove())
         except ValueError:
             await message.answer("Error date format")
-        await state.clear()
+
+        await clear_state_keep_locale(state)
+
     elif message.text == i18n.get("btn-cancel"):
         await message.answer(i18n.get("final_not_ok"), reply_markup=ReplyKeyboardRemove())
-        await state.clear()
+        await clear_state_keep_locale(state)
     else:
         await safe_delete(message)
-        
         data = await state.get_data()
         if not data.get("warning_sent"):
             await message.answer(i18n.get("err-use-buttons"))
             await state.update_data(warning_sent=True)
+
+
+@router.message(StateFilter(None))
+async def process_menu_invalid(message: Message, state: FSMContext, i18n):
+    await safe_delete(message)
+    
+    data = await state.get_data()
+    if not data.get("menu_warned"):
+        await message.answer(i18n.get("err-use-buttons"))
+        # Запам'ятовуємо, що вже насварили
+        await state.update_data(menu_warned=True)
