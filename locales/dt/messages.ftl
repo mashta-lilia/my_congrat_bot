@@ -1,6 +1,7 @@
 # --- START & MENU ---
 start-hello = Hallo! Bitte wählen Sie Ihre Sprache.
-lang-selected = Super! Deutsch ausgewählt. Schreiben Sie /create, wenn Sie eine Begrüßung hinzufügen möchten, oder /del, um eine vorhandene zu löschen.
+lang-selected = ✅ Super! Deutsch ausgewählt.
+    Jetzt können Sie die Menü-Tasten unten nutzen, um Ihre Grüße zu verwalten 👇
 
 # --- STEP 1: CHAT SELECTION ---
 step-1-choose = Schritt 1. Wählen Sie einen Chat aus der Liste unten:
