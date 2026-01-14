@@ -63,4 +63,7 @@ click_del = Click on a task to delete it:
 deleted_ok = ✅ Task deleted!
 del_error = Error while deleting.
 
-err-use-buttons = ⚠️ Будь ласка, скористайтесь кнопками меню, а не текстом.
+err-use-buttons = ⚠️ Please use the menu buttons, not the text.
+
+err-date-past = ⛔️ You cannot select a date in the past! Try again.
+err-date-future = ⛔️ Planning is limited to 1 year ahead. Please choose a closer date.
