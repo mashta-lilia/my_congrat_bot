@@ -296,10 +296,9 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
         
         await state.update_data(target_date=date_str)
 
-        await callback.message.edit_text(f"✅ {i18n.get('date_label')}: {date_str}")
-
-
-        await callback.message.answer(i18n.get("step-8-time", date=date_str))
+        if callback.message and isinstance(callback.message, Message):
+            await callback.message.edit_text(f"✅ {i18n.get('date_label')}: {date_str}")
+            await callback.message.answer(i18n.get("step-8-time", date=date_str))
         
         await state.set_state(CongratFSM.choose_time)
 
@@ -363,7 +362,7 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
                 user_id=message.from_user.id,
                 target_name=data.get('target_user'),
                 send_dt=send_dt,
-                reason=data.get('target_reason')
+                reason=data.get('target_reason') or ""
             )
             
             await message.answer(i18n.get("final_ok"), reply_markup=ReplyKeyboardRemove())
