@@ -7,6 +7,8 @@ from aiogram.types import (
     KeyboardButtonRequestChat,
     CallbackQuery,
 )
+from aiogram.filters import StateFilter 
+from keyboards.reply import get_main_menu 
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.types import InlineKeyboardButton
 from aiogram.enums import ChatMemberStatus
@@ -391,3 +393,15 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
             pass
 
         await message.answer(i18n.get("err-use-buttons"))
+
+@router.message(StateFilter(None))
+async def reject_unknown_text_in_menu(message: Message, i18n):
+    try:
+        await message.delete()
+    except:
+        pass
+
+    await message.answer(
+        i18n.get("err-use-buttons"), 
+        reply_markup=get_main_menu()
+    )
