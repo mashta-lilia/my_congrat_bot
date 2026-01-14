@@ -16,8 +16,9 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.types import InlineKeyboardButton, ChatMemberUpdated
 from aiogram.enums import ChatMemberStatus
 
+
 from keyboards.reply import get_main_menu 
-from states import CongratFSM
+from .states import CongratFSM
 from database.methods import add_congratulation_task, get_all_chats, add_chat, mark_task_as_done, get_tasks_by_user
 from aiogram_calendar import SimpleCalendar, SimpleCalendarCallback
 
@@ -32,7 +33,7 @@ LOCALE_MAP = {
 
 def make_back_keyboard(i18n):
     return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text=i18n.get("btn-back", "⬅️ Назад"))]],
+        keyboard=[[KeyboardButton(text=i18n.get("btn-back"))]],
         resize_keyboard=True
     )
 
@@ -43,8 +44,10 @@ async def process_back_step(message: Message, state: FSMContext, i18n):
     if current_state is None:
         return
 
+    back_key_text = i18n.get("btn-back")
+
     if current_state == CongratFSM.choose_chat:
-        await message.answer(i18n.get("cancelled", "Operation cancelled"), reply_markup=get_main_menu())
+        await message.answer(i18n.get("cancelled"), reply_markup=get_main_menu())
         await state.clear()
         
     elif current_state == CongratFSM.choose_user:
@@ -55,7 +58,7 @@ async def process_back_step(message: Message, state: FSMContext, i18n):
             request_chat=KeyboardButtonRequestChat(request_id=1, chat_is_channel=False, bot_is_member=True)
         )
         keyboard = ReplyKeyboardMarkup(
-            keyboard=[[btn_request], [KeyboardButton(text=i18n.get("btn-back", "⬅️ Назад"))]],
+            keyboard=[[btn_request], [KeyboardButton(text=back_key_text)]],
             resize_keyboard=True
         )
         await message.answer(i18n.get("step-1-choose"), reply_markup=keyboard)
@@ -67,7 +70,7 @@ async def process_back_step(message: Message, state: FSMContext, i18n):
             request_users=KeyboardButtonRequestUsers(request_id=2, user_is_bot=False, request_name=True)
         )
         keyboard = ReplyKeyboardMarkup(
-            keyboard=[[btn_select_user], [KeyboardButton(text=i18n.get("btn-back", "⬅️ Назад"))]],
+            keyboard=[[btn_select_user], [KeyboardButton(text=back_key_text)]],
             resize_keyboard=True
         )
         await message.answer(i18n.get("step-2-choose-user"), reply_markup=keyboard)
@@ -104,10 +107,13 @@ async def process_back_step(message: Message, state: FSMContext, i18n):
         await state.set_state(CongratFSM.choose_time)
         await message.answer(i18n.get("step-8-time"), reply_markup=make_back_keyboard(i18n))
 
+def is_back_button(text, i18n):
+
+    return text in ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
+
 @router.message(CongratFSM.choose_date)
 async def reject_text_on_date_selection(message: Message, state: FSMContext, i18n):
-    back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
-    if message.text in back_words:
+    if is_back_button(message.text, i18n):
         return 
 
     try:
@@ -123,6 +129,7 @@ async def reject_text_on_date_selection(message: Message, state: FSMContext, i18
     markup = await calendar.start_calendar()
 
     await message.answer(i18n.get("err-use-buttons"), reply_markup=markup)
+
 
 @router.message(Command("create"))
 @router.message(F.text == "➕ Створити")
@@ -141,7 +148,7 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
             bot_is_member=True     
         )
     )
-    btn_back = KeyboardButton(text=i18n.get("btn-back", "⬅️ Назад"))
+    btn_back = KeyboardButton(text=i18n.get("btn-back"))
     
     keyboard = ReplyKeyboardMarkup(
         keyboard=[[btn_request], [btn_back]],
@@ -151,6 +158,7 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     
     await message.answer(i18n.get("step-1-choose"), reply_markup=keyboard)
     await state.set_state(CongratFSM.choose_chat)
+
 
 @router.message(CongratFSM.choose_chat, F.chat_shared)
 async def process_chat_choice(message: Message, state: FSMContext, i18n):
@@ -198,7 +206,7 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
             request_name=True 
         )
     )
-    btn_back = KeyboardButton(text=i18n.get("btn-back", "⬅️ Назад"))
+    btn_back = KeyboardButton(text=i18n.get("btn-back"))
 
     keyboard = ReplyKeyboardMarkup(
         keyboard=[[btn_select_user], [btn_back]],
@@ -209,6 +217,7 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
     
     await message.answer(i18n.get("step-2-choose-user"), reply_markup=keyboard)
     await state.set_state(CongratFSM.choose_user)
+
 
 @router.message(CongratFSM.choose_user, F.users_shared)
 async def process_user_choice_button(message: Message, state: FSMContext, i18n):
@@ -237,10 +246,10 @@ async def process_user_choice_button(message: Message, state: FSMContext, i18n):
     )
     await state.set_state(CongratFSM.input_reason)
 
+
 @router.message(CongratFSM.choose_chat)
 async def process_chat_choice_invalid(message: Message, i18n):
-    back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
-    if message.text in back_words:
+    if is_back_button(message.text, i18n):
         return 
 
     try:
@@ -250,10 +259,10 @@ async def process_chat_choice_invalid(message: Message, i18n):
 
     await message.answer(i18n.get("err-use-buttons"))
 
+
 @router.message(CongratFSM.choose_user, F.text)
 async def process_user_choice_text(message: Message, state: FSMContext, i18n):
-    back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
-    if message.text in back_words:
+    if is_back_button(message.text, i18n):
         return 
 
     text = message.text.strip()
@@ -270,13 +279,15 @@ async def process_user_choice_text(message: Message, state: FSMContext, i18n):
     )
     await state.set_state(CongratFSM.input_reason)
 
+
 @router.message(CongratFSM.input_reason)
 async def process_reason_input(message: Message, state: FSMContext, i18n):
-    if message.text == i18n.get("btn-back", "⬅️ Назад"): return
+    if message.text == i18n.get("btn-back"): return
 
     await state.update_data(target_reason=message.text)
     await message.answer(i18n.get("step-4-style"), reply_markup=make_back_keyboard(i18n))
     await state.set_state(CongratFSM.choose_style)
+
 
 @router.message(CongratFSM.choose_style)
 async def process_style_choice(message: Message, state: FSMContext, i18n):
@@ -284,11 +295,13 @@ async def process_style_choice(message: Message, state: FSMContext, i18n):
     await message.answer(i18n.get("step-5-template"), reply_markup=make_back_keyboard(i18n))
     await state.set_state(CongratFSM.choose_template)
 
+
 @router.message(CongratFSM.choose_template)
 async def process_template_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_template=message.text)
     await message.answer(i18n.get("step-6-photo"), reply_markup=make_back_keyboard(i18n))
     await state.set_state(CongratFSM.input_photo)
+
 
 @router.message(CongratFSM.input_photo)
 async def process_photo_input(message: Message, state: FSMContext, i18n):
@@ -298,8 +311,7 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
     elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip', 'ні', 'nein']:
         await state.update_data(target_photo=None)
     else:
-        back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
-        if message.text in back_words: return 
+        if is_back_button(message.text, i18n): return 
         
         await message.answer(i18n.get("err-photo"))
         return 
@@ -320,6 +332,7 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
     await message.answer(i18n.get("step-7-date"), reply_markup=markup)
 
     await state.set_state(CongratFSM.choose_date)
+
 
 @router.callback_query(CongratFSM.choose_date, SimpleCalendarCallback.filter())
 async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCalendarCallback, state: FSMContext, i18n):
@@ -358,10 +371,10 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
         
         await state.set_state(CongratFSM.choose_time)
 
+
 @router.message(CongratFSM.choose_time)
 async def process_time_choice(message: Message, state: FSMContext, i18n):
-    back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
-    if message.text in back_words: return
+    if is_back_button(message.text, i18n): return
 
     await state.update_data(target_time=message.text)
     
@@ -386,7 +399,7 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
     
     btn_yes_text = i18n.get("btn-confirm") 
     btn_no_text = i18n.get("btn-cancel")
-    btn_back_text = i18n.get("btn-back", "⬅️ Назад")
+    btn_back_text = i18n.get("btn-back")
     
     keyboard = ReplyKeyboardMarkup(
         keyboard=[
@@ -399,6 +412,7 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
     
     await message.answer(summary_text, reply_markup=keyboard)
     await state.set_state(CongratFSM.confirm)
+
 
 @router.message(CongratFSM.confirm)
 async def process_confirm(message: Message, state: FSMContext, i18n):
@@ -436,8 +450,7 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
         await state.clear()
 
     else:
-        back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
-        if message.text in back_words: return
+        if is_back_button(message.text, i18n): return
 
         try:
             await message.delete()
@@ -445,6 +458,8 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
             pass
 
         await message.answer(i18n.get("err-use-buttons"))
+
+
 
 @router.message(Command("check"))
 @router.message(F.text == "📋 Перевірити")
@@ -476,6 +491,7 @@ async def cmd_check_my_tasks(message: Message, i18n):
     text_lines.append("\n/del")
     await message.answer("\n\n".join(text_lines), parse_mode="HTML")
 
+
 @router.message(Command("del"))
 @router.message(F.text == "❌ Видалити")
 async def cmd_delete_my_tasks(message: Message, i18n):
@@ -506,6 +522,7 @@ async def cmd_delete_my_tasks(message: Message, i18n):
         reply_markup=builder.as_markup()
     )
 
+
 @router.callback_query(F.data.startswith("del_task_"))
 async def process_delete(callback: CallbackQuery, i18n):
     if not callback.data:
@@ -528,6 +545,7 @@ async def process_delete(callback: CallbackQuery, i18n):
             
     await callback.answer()
 
+
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
     try:
@@ -542,10 +560,11 @@ async def cmd_check_db(message: Message):
     except Exception as e:
         await message.answer(f"Error reading DB: {e}")
 
+
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
 async def on_bot_joined(event: ChatMemberUpdated):
     try:
-        await add_chat(event.chat.id, event.chat.title) 
+        await add_chat(event.chat.id, event.chat.title) # type: ignore
     except Exception as e:
         print(f"Error saving chat: {e}")
 
@@ -566,3 +585,4 @@ async def reject_unknown_text_in_menu(message: Message, i18n):
         i18n.get("err-use-buttons"), 
         reply_markup=get_main_menu()
     )
+
