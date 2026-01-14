@@ -32,13 +32,20 @@ LOCALE_MAP = {
 }
 
 @router.message(CongratFSM.choose_date)
-async def reject_text_on_date_selection(message: Message, i18n):
+async def reject_text_on_date_selection(message: Message, state: FSMContext, i18n):
     try:
         await message.delete()
     except:
         pass
     
-    await message.answer(i18n.get("err-use-buttons"))
+    data = await state.get_data()
+    short_lang = data.get("locale", "en")
+    system_locale = LOCALE_MAP.get(short_lang, "en_US.UTF-8")
+
+    calendar = SimpleCalendar(locale=system_locale, show_alerts=True)
+    markup = await calendar.start_calendar()
+
+    await message.answer(i18n.get("err-use-buttons"), reply_markup=markup)
 
 @router.message(Command("check"))
 @router.message(F.text == "📋 Перевірити")
@@ -296,7 +303,6 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
     
     data = await state.get_data()
     short_lang = data.get("locale", "en")
-    
     system_locale = LOCALE_MAP.get(short_lang, "en_US.UTF-8")
     
     calendar = SimpleCalendar(locale=system_locale, show_alerts=True)
@@ -309,10 +315,16 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
 
         if selected_date < today:
             await callback.answer(i18n.get("err-date-past"), show_alert=True)
+            
+            markup = await calendar.start_calendar(year=selected_date.year, month=selected_date.month)
+            await callback.message.edit_reply_markup(reply_markup=markup)
             return
 
         if selected_date > limit_date:
             await callback.answer(i18n.get("err-date-future"), show_alert=True)
+            
+            markup = await calendar.start_calendar(year=selected_date.year, month=selected_date.month)
+            await callback.message.edit_reply_markup(reply_markup=markup)
             return
 
         date_str = date_obj.strftime("%Y-%m-%d")
@@ -325,7 +337,7 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
             await callback.message.answer(text_msg)
         
         await state.set_state(CongratFSM.choose_time)
-        
+
 @router.message(CongratFSM.choose_time)
 async def process_time_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_time=message.text)
