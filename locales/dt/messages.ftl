@@ -63,4 +63,4 @@ click_del = Klicken Sie auf eine Aufgabe, um sie zu löschen:
 deleted_ok = ✅ Aufgabe gelöscht!
 del_error = Fehler beim Löschen.
 
-err-use-buttons = ⚠️ Bitte nutzen Sie die Schaltflächen, anstatt Text zu schreiben.
+err-use-buttons = ⚠️ Bitte benutzen Sie die Menüschaltflächen, nicht den Text.
