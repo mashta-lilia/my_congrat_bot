@@ -28,6 +28,14 @@ LOCALE_MAP = {
     "en": "en_US.UTF-8"
 }
 
+@router.message(CongratFSM.choose_date)
+async def reject_text_on_date_selection(message: Message, i18n):
+    try:
+        await message.delete()
+    except:
+        pass
+    
+    await message.answer(i18n.get("err-use-buttons"))
 
 @router.message(Command("check"))
 @router.message(F.text == "📋 Перевірити")
@@ -375,10 +383,10 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
     elif message.text == btn_no_text:
         await message.answer(i18n.get("final_not_ok"), reply_markup=ReplyKeyboardRemove())
         await state.clear()
-    
+
     else:
         try:
-            await message.delete() 
+            await message.delete()
         except:
             pass
 
