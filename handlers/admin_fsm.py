@@ -6,20 +6,18 @@ from aiogram.types import (
     ReplyKeyboardRemove,
     KeyboardButtonRequestChat,
     CallbackQuery,
+    KeyboardButtonRequestUsers
 )
 from datetime import datetime, timedelta
-from aiogram.filters import StateFilter 
-from keyboards.reply import get_main_menu 
-from aiogram.utils.keyboard import InlineKeyboardBuilder
-from aiogram.types import InlineKeyboardButton
-from aiogram.enums import ChatMemberStatus
-from aiogram.filters import Command
+from aiogram.filters import StateFilter, Command, ChatMemberUpdatedFilter, JOIN_TRANSITION
 from aiogram.fsm.context import FSMContext
-from aiogram.filters import ChatMemberUpdatedFilter, JOIN_TRANSITION
-from aiogram.types import ChatMemberUpdated
+from aiogram.fsm.state import State
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiogram.types import InlineKeyboardButton, ChatMemberUpdated
+from aiogram.enums import ChatMemberStatus
+
+from keyboards.reply import get_main_menu 
 from .states import CongratFSM
-from aiogram.types import KeyboardButtonRequestUsers
-from datetime import datetime
 from database.methods import add_congratulation_task, get_all_chats, add_chat, mark_task_as_done, get_tasks_by_user
 from aiogram_calendar import SimpleCalendar, SimpleCalendarCallback
 
@@ -32,8 +30,86 @@ LOCALE_MAP = {
     "en": "en_US.UTF-8"
 }
 
+def make_back_keyboard(i18n):
+    return ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text=i18n.get("btn-back", "⬅️ Назад"))]],
+        resize_keyboard=True
+    )
+
+@router.message(F.text.in_(["⬅️ Назад", "Back", "Zurück"]))
+async def process_back_step(message: Message, state: FSMContext, i18n):
+    current_state = await state.get_state()
+    
+    if current_state is None:
+        return
+
+    if current_state == CongratFSM.choose_chat:
+        await message.answer(i18n.get("cancelled", "Operation cancelled"), reply_markup=get_main_menu())
+        await state.clear()
+        
+    elif current_state == CongratFSM.choose_user:
+        await state.set_state(CongratFSM.choose_chat)
+        
+        btn_request = KeyboardButton(
+            text=i18n.get("btn-choose-group"), 
+            request_chat=KeyboardButtonRequestChat(request_id=1, chat_is_channel=False, bot_is_member=True)
+        )
+        keyboard = ReplyKeyboardMarkup(
+            keyboard=[[btn_request], [KeyboardButton(text=i18n.get("btn-back", "⬅️ Назад"))]],
+            resize_keyboard=True
+        )
+        await message.answer(i18n.get("step-1-choose"), reply_markup=keyboard)
+
+    elif current_state == CongratFSM.input_reason:
+        await state.set_state(CongratFSM.choose_user)
+        btn_select_user = KeyboardButton(
+            text=i18n.get("btn-choose-user"), 
+            request_users=KeyboardButtonRequestUsers(request_id=2, user_is_bot=False, request_name=True)
+        )
+        keyboard = ReplyKeyboardMarkup(
+            keyboard=[[btn_select_user], [KeyboardButton(text=i18n.get("btn-back", "⬅️ Назад"))]],
+            resize_keyboard=True
+        )
+        await message.answer(i18n.get("step-2-choose-user"), reply_markup=keyboard)
+
+    elif current_state == CongratFSM.choose_style:
+        await state.set_state(CongratFSM.input_reason)
+        await message.answer(i18n.get("step-3-reason"), reply_markup=make_back_keyboard(i18n))
+
+    elif current_state == CongratFSM.choose_template:
+        await state.set_state(CongratFSM.choose_style)
+        await message.answer(i18n.get("step-4-style"), reply_markup=make_back_keyboard(i18n))
+
+    elif current_state == CongratFSM.input_photo:
+        await state.set_state(CongratFSM.choose_template)
+        await message.answer(i18n.get("step-5-template"), reply_markup=make_back_keyboard(i18n))
+
+    elif current_state == CongratFSM.choose_date:
+        await state.set_state(CongratFSM.input_photo)
+        await message.answer(i18n.get("step-6-photo"), reply_markup=make_back_keyboard(i18n))
+
+    elif current_state == CongratFSM.choose_time:
+        await state.set_state(CongratFSM.choose_date)
+        
+        data = await state.get_data()
+        short_lang = data.get("locale", "en")
+        system_locale = LOCALE_MAP.get(short_lang, "en_US.UTF-8")
+        calendar = SimpleCalendar(locale=system_locale, show_alerts=True)
+        markup = await calendar.start_calendar()
+        
+        await message.answer("🔙", reply_markup=make_back_keyboard(i18n))
+        await message.answer(i18n.get("step-7-date"), reply_markup=markup)
+
+    elif current_state == CongratFSM.confirm:
+        await state.set_state(CongratFSM.choose_time)
+        await message.answer(i18n.get("step-8-time"), reply_markup=make_back_keyboard(i18n))
+
 @router.message(CongratFSM.choose_date)
 async def reject_text_on_date_selection(message: Message, state: FSMContext, i18n):
+    back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
+    if message.text in back_words:
+        return 
+
     try:
         await message.delete()
     except:
@@ -47,120 +123,6 @@ async def reject_text_on_date_selection(message: Message, state: FSMContext, i18
     markup = await calendar.start_calendar()
 
     await message.answer(i18n.get("err-use-buttons"), reply_markup=markup)
-
-@router.message(Command("check"))
-@router.message(F.text == "📋 Перевірити")
-async def cmd_check_my_tasks(message: Message, i18n):
-    if not message.from_user:
-        await message.answer("Error: User information not available")
-        return
-    
-    user_id = message.from_user.id
-    tasks = await get_tasks_by_user(user_id)
-
-    if not tasks:
-        await message.answer(i18n.get("no_planned"))
-        return
-
-    text_lines = [f"📋 **{i18n.get('list_header')}**\n"]
-    
-    for i, task in enumerate(tasks, start=1):
-        dt_str = task.send_datetime.strftime("%d.%m.%Y %H:%M")
-        
-        line = (
-            f"{i}. {task.target_name}\n"
-            f"   📅 {i18n.get('date_label')}: {dt_str}\n"
-            f"   💬 {i18n.get('reason_label')}: {task.reason}\n"
-            f"   🆔 {i18n.get('task_id')}: {task.task_id}"
-        )
-        text_lines.append(line)
-
-    text_lines.append("\n/del")
-    await message.answer("\n\n".join(text_lines), parse_mode="HTML")
-
-
-@router.message(Command("del"))
-@router.message(F.text == "❌ Видалити")
-async def cmd_delete_my_tasks(message: Message, i18n):
-    if not message.from_user:
-        return
-
-    tasks = await get_tasks_by_user(message.from_user.id)
-
-    if not tasks:
-        await message.answer(i18n.get("no_active_del"))
-        return
-
-    builder = InlineKeyboardBuilder()
-
-    for task in tasks:
-        dt_str = task.send_datetime.strftime("%d.%m %H:%M")
-        btn_text = f"❌ {task.target_name} | {dt_str}"
-        
-        builder.row(InlineKeyboardButton(
-            text=btn_text, 
-            callback_data=f"del_task_{task.task_id}"
-        ))
-
-    builder.row(InlineKeyboardButton(text="Cancel", callback_data="cancel_del"))
-    
-    await message.answer(
-        i18n.get("click_del"), 
-        reply_markup=builder.as_markup()
-    )
-
-
-@router.callback_query(F.data.startswith("del_task_"))
-async def process_delete(callback: CallbackQuery, i18n):
-    if not callback.data:
-        await callback.answer()
-        return
-    
-    try:
-        task_id = int(callback.data.split("_")[-1])
-    except (ValueError, IndexError):
-        await callback.answer("Error parsing ID")
-        return
-
-    is_deleted = await mark_task_as_done(task_id)
-
-    if callback.message and isinstance(callback.message, Message):
-        if is_deleted:
-            await callback.message.edit_text(i18n.get("deleted_ok"))
-        else:
-            await callback.message.edit_text(i18n.get("del_error"))
-            
-    await callback.answer()
-
-
-@router.message(Command("chats"))
-async def cmd_check_db(message: Message):
-    try:
-        chats = await get_all_chats()
-        if not chats:
-            await message.answer("The database is currently empty 🤷‍♂️")
-            return
-        text_lines = ["📂 Groups in database:"]
-        for chat in chats:
-            text_lines.append(f"- {chat.title} (ID: {chat.chat_id})")
-        await message.answer("\n".join(text_lines))
-    except Exception as e:
-        await message.answer(f"Error reading DB: {e}")
-
-
-@router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
-async def on_bot_joined(event: ChatMemberUpdated):
-    try:
-        await add_chat(event.chat.id, event.chat.title) # type: ignore
-    except Exception as e:
-        print(f"Error saving chat: {e}")
-
-    if event.bot:
-        await event.bot.send_message(
-            chat_id=event.chat.id, 
-            text="Hello it is me"
-        )
-
 
 @router.message(Command("create"))
 @router.message(F.text == "➕ Створити")
@@ -179,9 +141,10 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
             bot_is_member=True     
         )
     )
+    btn_back = KeyboardButton(text=i18n.get("btn-back", "⬅️ Назад"))
     
     keyboard = ReplyKeyboardMarkup(
-        keyboard=[[btn_request]],
+        keyboard=[[btn_request], [btn_back]],
         resize_keyboard=True,
         one_time_keyboard=True
     )
@@ -235,9 +198,10 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
             request_name=True 
         )
     )
+    btn_back = KeyboardButton(text=i18n.get("btn-back", "⬅️ Назад"))
 
     keyboard = ReplyKeyboardMarkup(
-        keyboard=[[btn_select_user]],
+        keyboard=[[btn_select_user], [btn_back]],
         resize_keyboard=True,
         one_time_keyboard=True,
         input_field_placeholder="Оберіть людину або введіть ім'я..."
@@ -269,12 +233,16 @@ async def process_user_choice_button(message: Message, state: FSMContext, i18n):
     
     await message.answer(
         f"✅ Обрано: {user_name}\n\n{i18n.get('step-3-reason')}", 
-        reply_markup=ReplyKeyboardRemove()
+        reply_markup=make_back_keyboard(i18n)
     )
     await state.set_state(CongratFSM.input_reason)
 
 @router.message(CongratFSM.choose_chat)
 async def process_chat_choice_invalid(message: Message, i18n):
+    back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
+    if message.text in back_words:
+        return 
+
     try:
         await message.delete()
     except:
@@ -284,41 +252,43 @@ async def process_chat_choice_invalid(message: Message, i18n):
 
 @router.message(CongratFSM.choose_user, F.text)
 async def process_user_choice_text(message: Message, state: FSMContext, i18n):
+    back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
+    if message.text in back_words:
+        return 
+
     text = message.text.strip()
     
     if len(text) < 2:
-        await message.answer("⚠️ Ім'я занадто коротке. Будь ласка, введіть коректне ім'я або скористайтеся кнопкою.")
+        await message.answer("⚠️ Ім'я занадто коротке.")
         return
 
     await state.update_data(target_user=text)
     
     await message.answer(
         f"✅ Введено: {text}\n\n{i18n.get('step-3-reason')}", 
-        reply_markup=ReplyKeyboardRemove()
+        reply_markup=make_back_keyboard(i18n)
     )
     await state.set_state(CongratFSM.input_reason)
 
-
 @router.message(CongratFSM.input_reason)
 async def process_reason_input(message: Message, state: FSMContext, i18n):
-    await state.update_data(target_reason=message.text)
-    await message.answer(i18n.get("step-4-style"))
-    await state.set_state(CongratFSM.choose_style)
+    if message.text == i18n.get("btn-back", "⬅️ Назад"): return
 
+    await state.update_data(target_reason=message.text)
+    await message.answer(i18n.get("step-4-style"), reply_markup=make_back_keyboard(i18n))
+    await state.set_state(CongratFSM.choose_style)
 
 @router.message(CongratFSM.choose_style)
 async def process_style_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_style=message.text)
-    await message.answer(i18n.get("step-5-template"))
+    await message.answer(i18n.get("step-5-template"), reply_markup=make_back_keyboard(i18n))
     await state.set_state(CongratFSM.choose_template)
-
 
 @router.message(CongratFSM.choose_template)
 async def process_template_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_template=message.text)
-    await message.answer(i18n.get("step-6-photo"))
+    await message.answer(i18n.get("step-6-photo"), reply_markup=make_back_keyboard(i18n))
     await state.set_state(CongratFSM.input_photo)
-
 
 @router.message(CongratFSM.input_photo)
 async def process_photo_input(message: Message, state: FSMContext, i18n):
@@ -328,12 +298,14 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
     elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip', 'ні', 'nein']:
         await state.update_data(target_photo=None)
     else:
+        back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
+        if message.text in back_words: return 
+        
         await message.answer(i18n.get("err-photo"))
         return 
 
     data = await state.get_data()
     short_lang = data.get("locale", "en")
-    
     system_locale = LOCALE_MAP.get(short_lang, "en_US.UTF-8")
 
     try:
@@ -344,17 +316,13 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
         calendar = SimpleCalendar(locale="en_US.UTF-8", show_alerts=True)
         markup = await calendar.start_calendar()
     
-    await message.answer(
-        i18n.get("step-7-date"), 
-        reply_markup=markup
-    )
+    await message.answer("📅", reply_markup=make_back_keyboard(i18n))
+    await message.answer(i18n.get("step-7-date"), reply_markup=markup)
 
     await state.set_state(CongratFSM.choose_date)
 
-
 @router.callback_query(CongratFSM.choose_date, SimpleCalendarCallback.filter())
 async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCalendarCallback, state: FSMContext, i18n):
-    
     data = await state.get_data()
     short_lang = data.get("locale", "en")
     system_locale = LOCALE_MAP.get(short_lang, "en_US.UTF-8")
@@ -369,31 +337,32 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
 
         if selected_date < today:
             await callback.answer(i18n.get("err-date-past"), show_alert=True)
-            
             markup = await calendar.start_calendar(year=selected_date.year, month=selected_date.month)
             await callback.message.edit_reply_markup(reply_markup=markup)
             return
 
         if selected_date > limit_date:
             await callback.answer(i18n.get("err-date-future"), show_alert=True)
-            
             markup = await calendar.start_calendar(year=selected_date.year, month=selected_date.month)
             await callback.message.edit_reply_markup(reply_markup=markup)
             return
 
         date_str = date_obj.strftime("%Y-%m-%d")
-        
         await state.update_data(target_date=date_str)
 
         if callback.message and isinstance(callback.message, Message):
             await callback.message.edit_text(f"✅ {i18n.get('date_label')}: {date_str}")
+            
             text_msg = i18n.get("step-8-time") + f" ({date_str})" 
-            await callback.message.answer(text_msg)
+            await callback.message.answer(text_msg, reply_markup=make_back_keyboard(i18n))
         
         await state.set_state(CongratFSM.choose_time)
 
 @router.message(CongratFSM.choose_time)
 async def process_time_choice(message: Message, state: FSMContext, i18n):
+    back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
+    if message.text in back_words: return
+
     await state.update_data(target_time=message.text)
     
     data = await state.get_data()
@@ -417,10 +386,12 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
     
     btn_yes_text = i18n.get("btn-confirm") 
     btn_no_text = i18n.get("btn-cancel")
+    btn_back_text = i18n.get("btn-back", "⬅️ Назад")
     
     keyboard = ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text=btn_yes_text), KeyboardButton(text=btn_no_text)]
+            [KeyboardButton(text=btn_yes_text), KeyboardButton(text=btn_no_text)],
+            [KeyboardButton(text=btn_back_text)]
         ],
         resize_keyboard=True,
         one_time_keyboard=True
@@ -428,7 +399,6 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
     
     await message.answer(summary_text, reply_markup=keyboard)
     await state.set_state(CongratFSM.confirm)
-
 
 @router.message(CongratFSM.confirm)
 async def process_confirm(message: Message, state: FSMContext, i18n):
@@ -466,12 +436,124 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
         await state.clear()
 
     else:
+        back_words = ["⬅️ Назад", "Back", "Zurück", i18n.get("btn-back")]
+        if message.text in back_words: return
+
         try:
             await message.delete()
         except:
             pass
 
         await message.answer(i18n.get("err-use-buttons"))
+
+@router.message(Command("check"))
+@router.message(F.text == "📋 Перевірити")
+async def cmd_check_my_tasks(message: Message, i18n):
+    if not message.from_user:
+        await message.answer("Error: User information not available")
+        return
+    
+    user_id = message.from_user.id
+    tasks = await get_tasks_by_user(user_id)
+
+    if not tasks:
+        await message.answer(i18n.get("no_planned"))
+        return
+
+    text_lines = [f"📋 **{i18n.get('list_header')}**\n"]
+    
+    for i, task in enumerate(tasks, start=1):
+        dt_str = task.send_datetime.strftime("%d.%m.%Y %H:%M")
+        
+        line = (
+            f"{i}. {task.target_name}\n"
+            f"   📅 {i18n.get('date_label')}: {dt_str}\n"
+            f"   💬 {i18n.get('reason_label')}: {task.reason}\n"
+            f"   🆔 {i18n.get('task_id')}: {task.task_id}"
+        )
+        text_lines.append(line)
+
+    text_lines.append("\n/del")
+    await message.answer("\n\n".join(text_lines), parse_mode="HTML")
+
+@router.message(Command("del"))
+@router.message(F.text == "❌ Видалити")
+async def cmd_delete_my_tasks(message: Message, i18n):
+    if not message.from_user:
+        return
+
+    tasks = await get_tasks_by_user(message.from_user.id)
+
+    if not tasks:
+        await message.answer(i18n.get("no_active_del"))
+        return
+
+    builder = InlineKeyboardBuilder()
+
+    for task in tasks:
+        dt_str = task.send_datetime.strftime("%d.%m %H:%M")
+        btn_text = f"❌ {task.target_name} | {dt_str}"
+        
+        builder.row(InlineKeyboardButton(
+            text=btn_text, 
+            callback_data=f"del_task_{task.task_id}"
+        ))
+
+    builder.row(InlineKeyboardButton(text="Cancel", callback_data="cancel_del"))
+    
+    await message.answer(
+        i18n.get("click_del"), 
+        reply_markup=builder.as_markup()
+    )
+
+@router.callback_query(F.data.startswith("del_task_"))
+async def process_delete(callback: CallbackQuery, i18n):
+    if not callback.data:
+        await callback.answer()
+        return
+    
+    try:
+        task_id = int(callback.data.split("_")[-1])
+    except (ValueError, IndexError):
+        await callback.answer("Error parsing ID")
+        return
+
+    is_deleted = await mark_task_as_done(task_id)
+
+    if callback.message and isinstance(callback.message, Message):
+        if is_deleted:
+            await callback.message.edit_text(i18n.get("deleted_ok"))
+        else:
+            await callback.message.edit_text(i18n.get("del_error"))
+            
+    await callback.answer()
+
+@router.message(Command("chats"))
+async def cmd_check_db(message: Message):
+    try:
+        chats = await get_all_chats()
+        if not chats:
+            await message.answer("The database is currently empty 🤷‍♂️")
+            return
+        text_lines = ["📂 Groups in database:"]
+        for chat in chats:
+            text_lines.append(f"- {chat.title} (ID: {chat.chat_id})")
+        await message.answer("\n".join(text_lines))
+    except Exception as e:
+        await message.answer(f"Error reading DB: {e}")
+
+@router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
+async def on_bot_joined(event: ChatMemberUpdated):
+    try:
+        await add_chat(event.chat.id, event.chat.title) 
+    except Exception as e:
+        print(f"Error saving chat: {e}")
+
+    if event.bot:
+        await event.bot.send_message(
+            chat_id=event.chat.id, 
+            text="Hello it is me"
+        )
 
 @router.message(StateFilter(None))
 async def reject_unknown_text_in_menu(message: Message, i18n):
