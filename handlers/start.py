@@ -28,13 +28,18 @@ async def cmd_start(message: Message, i18n, state: FSMContext):
 
 
 @router.message(SetupState.choosing_language)
-async def reject_messages_until_lang_selected(message: Message, i18n):
+async def reject_messages_until_lang_selected(message: Message, i18n, state: FSMContext):
     try:
         await message.delete()
     except:
         pass 
     
-    await message.answer(i18n.get("err-use-buttons"))
+    data = await state.get_data()
+    already_warned = data.get("lang_warning_sent", False)
+
+    if not already_warned:
+        await message.answer(i18n.get("err-use-buttons"))
+        await state.update_data(lang_warning_sent=True)
 
 
 @router.callback_query(F.data.startswith("lang_"))
