@@ -11,7 +11,6 @@ router = Router()
 class SetupState(StatesGroup):
     choosing_language = State()
 
-# --- 1. Команда /start ---
 @router.message(Command("start"))
 async def cmd_start(message: Message, i18n, state: FSMContext):
 
@@ -28,18 +27,13 @@ async def cmd_start(message: Message, i18n, state: FSMContext):
 
 
 @router.message(SetupState.choosing_language)
-async def reject_messages_until_lang_selected(message: Message, i18n, state: FSMContext):
+async def reject_messages_until_lang_selected(message: Message, i18n):
     try:
         await message.delete()
     except:
         pass 
     
-    data = await state.get_data()
-    already_warned = data.get("lang_warning_sent", False)
-
-    if not already_warned:
-        await message.answer(i18n.get("err-use-buttons"))
-        await state.update_data(lang_warning_sent=True)
+    await message.answer(i18n.get("err-use-buttons", "⚠️ Please use the buttons above."))
 
 
 @router.callback_query(F.data.startswith("lang_"))
