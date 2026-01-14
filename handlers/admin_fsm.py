@@ -17,7 +17,7 @@ from aiogram.types import InlineKeyboardButton, ChatMemberUpdated
 from aiogram.enums import ChatMemberStatus
 
 from keyboards.reply import get_main_menu 
-from .states import CongratFSM
+from states import CongratFSM
 from database.methods import add_congratulation_task, get_all_chats, add_chat, mark_task_as_done, get_tasks_by_user
 from aiogram_calendar import SimpleCalendar, SimpleCalendarCallback
 
