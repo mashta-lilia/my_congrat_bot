@@ -7,6 +7,7 @@ from aiogram.types import (
     KeyboardButtonRequestChat,
     CallbackQuery,
 )
+from datetime import datetime, timedelta
 from aiogram.filters import StateFilter 
 from keyboards.reply import get_main_menu 
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -299,20 +300,32 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
     system_locale = LOCALE_MAP.get(short_lang, "en_US.UTF-8")
     
     calendar = SimpleCalendar(locale=system_locale, show_alerts=True)
-    selected, date = await calendar.process_selection(callback, callback_data)
+    selected, date_obj = await calendar.process_selection(callback, callback_data)
 
     if selected:
-        date_str = date.strftime("%Y-%m-%d")
+        today = datetime.now().date()
+        selected_date = date_obj.date()
+        limit_date = today + timedelta(days=365)
+
+        if selected_date < today:
+            await callback.answer(i18n.get("err-date-past"), show_alert=True)
+            return
+
+        if selected_date > limit_date:
+            await callback.answer(i18n.get("err-date-future"), show_alert=True)
+            return
+
+        date_str = date_obj.strftime("%Y-%m-%d")
         
         await state.update_data(target_date=date_str)
 
         if callback.message and isinstance(callback.message, Message):
             await callback.message.edit_text(f"✅ {i18n.get('date_label')}: {date_str}")
-            await callback.message.answer(i18n.get("step-8-time", date=date_str))
+            text_msg = i18n.get("step-8-time") + f" ({date_str})" 
+            await callback.message.answer(text_msg)
         
         await state.set_state(CongratFSM.choose_time)
-
-
+        
 @router.message(CongratFSM.choose_time)
 async def process_time_choice(message: Message, state: FSMContext, i18n):
     await state.update_data(target_time=message.text)
