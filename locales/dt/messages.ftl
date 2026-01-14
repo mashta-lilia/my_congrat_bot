@@ -69,3 +69,5 @@ err-date-past = ⛔️ Sie können kein Datum in der Vergangenheit wählen!
 err-date-future = ⛔️ Die Planung ist auf 1 Jahr begrenzt.
 
 btn-choose-user = 👤 Benutzer wählen
+
+btn-back = ⬅️ Zurück

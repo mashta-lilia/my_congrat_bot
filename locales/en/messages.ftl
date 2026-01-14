@@ -69,3 +69,5 @@ err-date-past = ⛔️ You cannot select a date in the past! Try again.
 err-date-future = ⛔️ Planning is limited to 1 year ahead. Please choose a closer date.
 
 btn-choose-user = 👤 Select User
+
+btn-back = ⬅️ Back
