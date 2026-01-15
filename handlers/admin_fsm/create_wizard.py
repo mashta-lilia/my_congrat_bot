@@ -207,7 +207,7 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
         calendar = SimpleCalendar(locale="en_US.UTF-8", show_alerts=True)
         markup = await calendar.start_calendar()
     
-    await message.answer("📅", reply_markup=make_back_keyboard(i18n))
+    await message.answer(reply_markup=make_back_keyboard(i18n))
     await message.answer(i18n.get("step-7-date"), reply_markup=markup)
 
     await state.set_state(CongratFSM.choose_date)
