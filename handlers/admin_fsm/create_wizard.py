@@ -10,6 +10,13 @@ from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 
 router = Router()
 
+#--------------------------------------
+@router.message(Command("die"))
+async def cmd_die(message: Message):
+    
+    result = 1 / 0
+#--------------------------------------
+
 @router.message(Command("create"))
 @router.message(F.text == "➕ Створити")
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
@@ -112,8 +119,11 @@ async def process_user_choice_button(message: Message, state: FSMContext, i18n):
     user_name = "User"
 
     try:
-        member_info = await message.bot.get_chat_member(chat_id=target_chat_id, user_id=user_id)
-        user_name = member_info.user.full_name
+        if message.bot and target_chat_id:
+            member_info = await message.bot.get_chat_member(chat_id=target_chat_id, user_id=user_id)
+            user_name = member_info.user.full_name
+        else:
+            user_name = f"User (ID: {user_id})"
     except Exception:
         user_name = f"User (ID: {user_id})"
 
@@ -144,7 +154,7 @@ async def process_user_choice_text(message: Message, state: FSMContext, i18n):
     if is_back_button(message.text, i18n):
         return 
 
-    text = message.text.strip()
+    text = message.text.strip() if message.text else ""
     
     if len(text) < 2:
         await message.answer("⚠️ Ім'я занадто коротке.")

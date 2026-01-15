@@ -7,6 +7,7 @@ services:
     restart: on-failure 
     environment:
       - TZ=Europe/Kyiv
+      - ADMIN_IDS=1344252384, 1393959657
     env_file:
       - .env
     volumes:

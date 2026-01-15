@@ -10,6 +10,7 @@ from database.models import init_db
 from handlers.admin_fsm import admin_fsm_router as admin_router
 from handlers.start import router as start_router 
 
+from utils.error_handler import router as error_router
 from services.scheduler import start_scheduler
 from utils.i18n import create_translator_hub
 from middlewares.i18n import TranslatorRunnerMiddleware
@@ -36,7 +37,8 @@ async def main():
 
     dp.include_router(start_router) 
     dp.include_router(admin_router)
-
+    dp.include_router(error_router)
+    
     print("Cheking DateBase...")
     await init_db()
     

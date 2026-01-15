@@ -1,6 +1,9 @@
 .git
 .gitignore
 venv
+.venv
 .env
 __pycache__
 *.db
+.idea
+.vscode

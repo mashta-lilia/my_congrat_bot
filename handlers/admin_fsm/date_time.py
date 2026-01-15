@@ -27,13 +27,13 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
         if selected_date < today:
             await callback.answer(i18n.get("err-date-past"), show_alert=True)
             markup = await calendar.start_calendar(year=selected_date.year, month=selected_date.month)
-            await callback.message.edit_reply_markup(reply_markup=markup)
+            await callback.message.edit_reply_markup(reply_markup=markup) # type: ignore
             return
 
         if selected_date > limit_date:
             await callback.answer(i18n.get("err-date-future"), show_alert=True)
             markup = await calendar.start_calendar(year=selected_date.year, month=selected_date.month)
-            await callback.message.edit_reply_markup(reply_markup=markup)
+            await callback.message.edit_reply_markup(reply_markup=markup) # type: ignore
             return
 
         date_str = date_obj.strftime("%Y-%m-%d")
