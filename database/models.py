@@ -10,6 +10,7 @@ class Chat(Base):
     chat_id = Column(BigInteger, primary_key=True)
     title = Column(String)
     is_active = Column(Boolean, default=True)
+    language = Column(String, default="en")
 
 class Task(Base):
     __tablename__ = "tasks"
@@ -26,7 +27,7 @@ class Task(Base):
     __table_args__ = (
         UniqueConstraint('chat_id', 'send_datetime', name = 'unique_chat_date'), )
 
-engine = create_async_engine("sqlite+aiosqlite:///bot.db", echo=True)
+engine = create_async_engine(url = "sqlite+aiosqlite:///data/bot.db", echo=True)
 async_session = async_sessionmaker(engine, expire_on_commit=False)
 
 async def init_db():

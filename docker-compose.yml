@@ -10,7 +10,7 @@ services:
     env_file:
       - .env
     volumes:
-      - ./bot.db:/app/bot.db  
+      - ./data:/app/data
       - /etc/localtime:/etc/localtime:ro
     depends_on:           
       - redis
