@@ -75,4 +75,4 @@ btn-back = ⬅️ Назад
 
 step-8-time = Оберіть час
 
-btn-choose-time: Обрати час
+btn-choose-time = Обрати час
