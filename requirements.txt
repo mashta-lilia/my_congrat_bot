@@ -9,3 +9,4 @@ fluent-compiler==1.1
 babel==2.17.0
 pytz==2025.2
 aiofiles==25.1.0
+google-generativeai>=0.8.3
