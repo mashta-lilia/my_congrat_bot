@@ -7,7 +7,7 @@ from aiogram.fsm.storage.redis import RedisStorage
 from redis.asyncio import Redis
 
 from database.models import init_db
-from handlers.admin_fsm import router as admin_router
+from handlers.admin_fsm import admin_fsm_router as admin_router
 from handlers.start import router as start_router 
 
 from services.scheduler import start_scheduler
