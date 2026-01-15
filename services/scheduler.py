@@ -35,12 +35,10 @@ async def start_scheduler(bot: Bot):
                 
             except Exception as e:
                 print(f"❌ Error failed send to chat {chat_id}): {e}")
-                exit(1)
             try:
                 await bot.send_message(chat_id, text_to_send)
                 await mark_task_as_done(task_id)
             except Exception as e:
                 print(f"Failed to send message to {chat_id}: {e}")
-                exit(1)
 
         await asyncio.sleep(60)  
