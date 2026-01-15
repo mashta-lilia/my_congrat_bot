@@ -1,6 +1,7 @@
 import asyncio
 from aiogram import Bot
-from database.methods import get_pending_tasks, mark_task_as_done
+from database.methods import get_pending_tasks, mark_task_as_done, get_chat_language
+from database.models import Chat
 from services.ai_text import get_congratulation
 
 async def start_scheduler(bot: Bot):
@@ -13,7 +14,7 @@ async def start_scheduler(bot: Bot):
             send_datetime = task['send_datetime']
             task_id = task['task_id']
             style = task['style']
-            language = task.get('language', 'русский')
+            language = await get_chat_language(chat_id)
             try:
                 ai_text = await get_congratulation(name=user_name, reason=reason, description=style, language=language)
                 

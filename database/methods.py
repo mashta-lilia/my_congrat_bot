@@ -1,10 +1,10 @@
 from ast import stmt
 from datetime import datetime, timedelta
 import aiosqlite
-from sqlalchemy import select, and_
+from sqlalchemy import select, and_, update
 from database.models import async_session, Task, Chat
 
-DB_NAME = "bot.db"
+DB_NAME = "data/bot.db"
 async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason="Birthday", style="душевный"):
     async with async_session() as session:
         '''now = datetime.now()
@@ -50,27 +50,34 @@ async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason
         await session.commit()
         return True, f"Successful: Task for {target_name} is added at {send_dt}!"
     
+
 async def get_pending_tasks():
     try:
-        async with aiosqlite.connect(DB_NAME) as db:
-            db.row_factory = aiosqlite.Row
+        async with async_session() as session:
+            check_time = datetime.now() + timedelta(minutes=1)
+
+            query = select(Task).where(
+                Task.status == 'pending',
+                Task.send_datetime <= check_time
+            )
             
-            check_time = datetime.now() + timedelta(minutes=1) 
+            result = await session.execute(query)
+            tasks_objects = result.scalars().all()
+            clean_tasks = []
+            for t in tasks_objects:
+                clean_tasks.append({
+                    'task_id': t.task_id,
+                    'chat_id': t.chat_id,
+                    'target_name': t.target_name,
+                    'reason': t.reason,
+                    'style': t.style,
+                    'send_datetime': t.send_datetime,
+                })
+            
+            return clean_tasks
 
-
-            query = """
-                    SELECT * FROM tasks 
-                    WHERE status = 'pending' 
-                    AND send_datetime <= ?
-                    """
-
-
-            async with db.execute(query, (check_time,)) as cursor:
-                tasks = await cursor.fetchall()
-                return [dict(task) for task in tasks]
-                            
     except Exception as e:
-        print(f"Error when receiving tasks: {e}")
+        print(f"⚠️ Ошибка при получении задач: {e}")
         return []
 
 async def mark_task_as_done(task_id: int):
@@ -89,7 +96,6 @@ async def mark_task_as_done(task_id: int):
 
 async def add_chat(chat_id: int, title: str):
     async with async_session() as session:
-
         stmt = select(Chat).where(Chat.chat_id == chat_id)
         result = await session.execute(stmt)
         existing_chat = result.scalar_one_or_none()
@@ -120,3 +126,53 @@ async def get_tasks_by_user(user_id: int):
         
         result = await session.execute(stmt)
         return result.scalars().all()
+
+async def get_chat_language(chat_id: int) -> str:
+    async with async_session() as session:
+        result = await session.execute(select(Chat).where(Chat.chat_id == chat_id))
+        chat = result.scalar_one_or_none()
+        
+        if chat and chat.language: # type: ignore
+            return chat.language # type: ignore
+        return "ru"
+
+
+from sqlalchemy import select
+from database.models import Chat, async_session  # type: ignore
+
+async def add_user(chat_id: int, username: str = "", lang: str = "ru"):
+    async with async_session() as session:
+        result = await session.execute(select(Chat).where(Chat.chat_id == chat_id))
+        user = result.scalar()
+
+        if not user:
+            new_user = Chat(
+                chat_id=chat_id,
+                title=username,
+                language=lang 
+            )
+            session.add(new_user)
+            await session.commit()
+            print(f"✅ Новый пользователь зарегистрирован: {chat_id} ({lang})")
+            return True
+        
+        return False
+
+async def set_chat_language(chat_id: int, new_lang: str) -> bool: 
+
+    async with async_session() as session:
+        try:
+            stmt = (
+                update(Chat)
+                .where(Chat.chat_id == chat_id)
+                .values(lang=new_lang)  
+            )
+            
+            await session.execute(stmt)
+            await session.commit()
+            return True
+            
+        except Exception as e:
+            print(f"❌ Ошибка при смене языка: {e}")
+            await session.rollback()
+            return False
