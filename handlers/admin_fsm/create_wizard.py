@@ -4,7 +4,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.filters import Command
 from aiogram.enums import ChatMemberStatus 
 from aiogram_calendar import SimpleCalendar 
-from states import CongratFSM 
+from handlers.states import CongratFSM
 
 from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 

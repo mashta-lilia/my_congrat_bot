@@ -4,7 +4,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram_calendar import SimpleCalendar, SimpleCalendarCallback
 from datetime import datetime, timedelta
 
-from states import CongratFSM
+from handlers.states import CongratFSM
 from database.methods import add_congratulation_task
 from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 
