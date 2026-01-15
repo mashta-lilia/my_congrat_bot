@@ -9,7 +9,7 @@ from database.methods import add_congratulation_task
 from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 
 
-WEB_APP_URL = ",,," #нужно будет помеянть
+WEB_APP_URL = "https://mashta-lilia.github.io/time-picker/" 
 
 router = Router()
 
