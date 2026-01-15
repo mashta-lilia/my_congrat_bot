@@ -15,9 +15,8 @@ async def start_scheduler(bot: Bot):
             style = task['style']
 
             try:
-                ai_instruction = f"Повод: {reason}. Стиль: {style}."
-            
-                ai_text = await get_congratulation(name=user_name, description=ai_instruction)
+
+                ai_text = await get_congratulation(name=user_name, reason=reason, description=style)
                 
                 if "Не удалось" in ai_text or "Ошибка" in ai_text:
                     text_to_send = f"🎉 Поздравляю! Сегодня {reason}: {user_name}!"
@@ -27,14 +26,7 @@ async def start_scheduler(bot: Bot):
             except Exception as e:
                 print(f"Ошибка планировщика AI: {e}")
                 text_to_send = f"🎉 Поздравляю! Сегодня {reason}: {user_name}!"
-        
-            try:
-                await bot.send_message(chat_id, text_to_send)
-                print(f"✅ Successful congratulations to {user_name} in chat {chat_id}")
-                await mark_task_as_done(task_id)
-                
-            except Exception as e:
-                print(f"❌ Error failed send to chat {chat_id}): {e}")
+            
             try:
                 await bot.send_message(chat_id, text_to_send)
                 await mark_task_as_done(task_id)

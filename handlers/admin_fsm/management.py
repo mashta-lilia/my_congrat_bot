@@ -127,8 +127,7 @@ async def reject_unknown_text_in_menu(message: Message, i18n):
     try:
         await message.delete()
     except:
-
-    await message.answer(
-        i18n.get("err-use-buttons"), 
-        reply_markup=get_main_menu()
-    )
+        await message.answer(
+            i18n.get("err-use-buttons"), 
+            reply_markup=get_main_menu()
+        )

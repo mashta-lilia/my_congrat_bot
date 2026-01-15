@@ -1,12 +1,13 @@
+from ast import stmt
 from datetime import datetime, timedelta
 import aiosqlite
 from sqlalchemy import select, and_
 from database.models import async_session, Task, Chat
 
 DB_NAME = "bot.db"
-async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason="Birthday"):
+async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason="Birthday", style="душевный"):
     async with async_session() as session:
-        now = datetime.now()
+        '''now = datetime.now()
         max_future = now + timedelta(days = 365 * 10)
 
         if send_dt > max_future:
@@ -28,10 +29,10 @@ async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason
 
         result = await session.execute(stmt)
         existing_task = result.scalar_one_or_none()
-
         if existing_task:
             return False, f"This day is reserved"
-        
+        '''
+
         chat_stmt = select(Chat).where(Chat.chat_id == chat_id)
         chat_res = await session.execute(chat_stmt)
         if not chat_res.scalar_one_or_none():
@@ -42,6 +43,7 @@ async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason
             target_name=target_name,
             reason=reason,
             send_datetime=send_dt,
+            style=style,
             status="pending"
         )
         session.add(new_task)
@@ -69,7 +71,6 @@ async def get_pending_tasks():
                             
     except Exception as e:
         print(f"Error when receiving tasks: {e}")
-        exit(1)
         return []
 
 async def mark_task_as_done(task_id: int):
@@ -83,7 +84,6 @@ async def mark_task_as_done(task_id: int):
             return True
     except Exception as e:
         print(f"Error when updating task status {task_id}: {e}")
-        exit(1)
         return False
     
 
@@ -94,9 +94,9 @@ async def add_chat(chat_id: int, title: str):
         result = await session.execute(stmt)
         existing_chat = result.scalar_one_or_none()
 
-        if existing_chat:
-            if existing_chat.title != title:
-                existing_chat.title = title
+        if existing_chat is not None:
+            if existing_chat.title != title: # type: ignore 
+                existing_chat.title = title # type: ignore
                 await session.commit()
         else:
             new_chat = Chat(chat_id=chat_id, title=title)

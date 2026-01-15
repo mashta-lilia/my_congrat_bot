@@ -30,13 +30,13 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
         if selected_date < today:
             await callback.answer(i18n.get("err-date-past"), show_alert=True)
             markup = await calendar.start_calendar(year=selected_date.year, month=selected_date.month)
-            await callback.message.edit_reply_markup(reply_markup=markup)
+            await callback.message.edit_reply_markup(reply_markup=markup) # type: ignore
             return
 
         if selected_date > limit_date:
             await callback.answer(i18n.get("err-date-future"), show_alert=True)
             markup = await calendar.start_calendar(year=selected_date.year, month=selected_date.month)
-            await callback.message.edit_reply_markup(reply_markup=markup)
+            await callback.message.edit_reply_markup(reply_markup=markup) # type: ignore
             return
 
         date_str = date_obj.strftime("%Y-%m-%d")
@@ -67,7 +67,7 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
 
 @router.message(CongratFSM.choose_time, F.web_app_data)
 async def process_time_webapp(message: Message, state: FSMContext, i18n):
-    time_str = message.web_app_data.data
+    time_str = message.web_app_data.data # type: ignore
     
     await finalize_time_step(message, state, i18n, time_str)
 
@@ -76,7 +76,7 @@ async def process_time_webapp(message: Message, state: FSMContext, i18n):
 async def process_time_text(message: Message, state: FSMContext, i18n):
     if is_back_button(message.text, i18n): return
 
-    await finalize_time_step(message, state, i18n, message.text)
+    await finalize_time_step(message, state, i18n, message.text) # type: ignore
 
 
 async def finalize_time_step(message: Message, state: FSMContext, i18n, time_val: str):
@@ -136,14 +136,20 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
                 user_id=message.from_user.id,
                 target_name=data.get('target_user'),
                 send_dt=datetime.strptime(time_str, "%Y-%m-%d %H:%M"),
-                reason=data.get('target_reason') or ""
+                reason=data.get('target_reason') or "",
+                style=data.get('target_style') or "душевный"  # type: ignore
             )
             
-            await message.answer(i18n.get("final_ok"), reply_markup=ReplyKeyboardRemove())
-            await state.clear() 
+            if success:
+                await message.answer(i18n.get("final_ok"), reply_markup=ReplyKeyboardRemove())
+                await state.clear()
+            else:
+                await message.answer(f"Ошибка БД: {result_text}") 
             
         except ValueError:
             await message.answer("Error: Wrong format date/time. Need YYYY-MM-DD HH:MM")
+        except TypeError as e:
+            await message.answer(f"Ошибка кода: Функция БД не принимает стиль. {e}")
 
     elif message.text == btn_no_text:
         await message.answer(i18n.get("final_not_ok"), reply_markup=ReplyKeyboardRemove())
@@ -151,10 +157,6 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
 
     else:
         if is_back_button(message.text, i18n): return
-
-        try:
-            await message.delete()
-        except:
-            pass
-
+        try: await message.delete()
+        except: pass
         await message.answer(i18n.get("err-use-buttons"))
