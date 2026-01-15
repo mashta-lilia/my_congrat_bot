@@ -1,4 +1,4 @@
-from aiogram import Router
+from aiogram import Router, F
 from .navigation import router as nav_router
 from .create_wizard import router as create_router
 from .date_time import router as dt_router
