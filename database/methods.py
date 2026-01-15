@@ -58,7 +58,7 @@ async def get_pending_tasks():
             query = """
                 SELECT * FROM tasks 
                 WHERE status = 'pending' 
-                AND send_datetime <= ?
+                AND send_datetime <= datetime('now', '+1 minutes')
             """
             
             async with db.execute(query, (now,)) as cursor:

@@ -1,13 +1,17 @@
+version: '3.8'
 services:
   bot:
     image: my_bot_image
     build: .  
     container_name: my_running_bot
     restart: always
+    environment:
+      - TZ=Europe/Kyiv
     env_file:
       - .env
     volumes:
       - ./bot.db:/app/bot.db  
+      - /etc/localtime:/etc/localtime:ro
     depends_on:           
       - redis
   redis:                  

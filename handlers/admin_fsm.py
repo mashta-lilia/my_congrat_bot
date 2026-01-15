@@ -427,14 +427,12 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
             if not message.from_user:
                 return
             
-            send_dt = datetime.strptime(time_str, "%Y-%m-%d %H:%M")
-            target_chat_id = data.get('target_chat_id')
-            
+
             success, result_text = await add_congratulation_task(
-                chat_id=target_chat_id, 
+                chat_id=data.get('target_chat_id'), 
                 user_id=message.from_user.id,
                 target_name=data.get('target_user'),
-                send_dt=send_dt,
+                send_dt=datetime.strptime(time_str, "%Y-%m-%d %H:%M"),
                 reason=data.get('target_reason') or ""
             )
             
