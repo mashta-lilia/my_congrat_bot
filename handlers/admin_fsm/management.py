@@ -106,6 +106,8 @@ async def cmd_check_db(message: Message):
         await message.answer("\n".join(text_lines))
     except Exception as e:
         await message.answer(f"Error reading DB: {e}")
+        print("Error reading DB:", e)
+        exit(1)
 
 
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
@@ -114,6 +116,7 @@ async def on_bot_joined(event: ChatMemberUpdated):
         await add_chat(event.chat.id, event.chat.title) # type: ignore
     except Exception as e:
         print(f"Error saving chat: {e}")
+        exit(1)
 
     if event.bot:
         await event.bot.send_message(
@@ -126,7 +129,7 @@ async def reject_unknown_text_in_menu(message: Message, i18n):
     try:
         await message.delete()
     except:
-        pass
+        exit(1)
 
     await message.answer(
         i18n.get("err-use-buttons"), 
