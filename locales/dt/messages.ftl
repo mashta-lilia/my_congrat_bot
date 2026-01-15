@@ -71,3 +71,5 @@ err-date-future = ⛔️ Die Planung ist auf 1 Jahr begrenzt.
 btn-choose-user = 👤 Benutzer wählen
 
 btn-back = ⬅️ Zurück
+
+step-8-time = Оберіть час

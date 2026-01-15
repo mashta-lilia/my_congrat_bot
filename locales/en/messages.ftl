@@ -71,3 +71,5 @@ err-date-future = ⛔️ Planning is limited to 1 year ahead. Please choose a cl
 btn-choose-user = 👤 Select User
 
 btn-back = ⬅️ Back
+
+step-8-time = Chose the time
