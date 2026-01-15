@@ -4,7 +4,7 @@ services:
     image: my_bot_image
     build: .  
     container_name: my_running_bot
-    restart: always
+    restart: on-failure 
     environment:
       - TZ=Europe/Kyiv
     env_file:

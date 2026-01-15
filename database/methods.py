@@ -53,20 +53,23 @@ async def get_pending_tasks():
         async with aiosqlite.connect(DB_NAME) as db:
             db.row_factory = aiosqlite.Row
             
-            now = datetime.now()
-            
+            check_time = datetime.now() + timedelta(minutes=1) 
+
+
             query = """
-                SELECT * FROM tasks 
-                WHERE status = 'pending' 
-                AND send_datetime <= datetime('now', '+1 minutes')
-            """
-            
-            async with db.execute(query, (now,)) as cursor:
+                    SELECT * FROM tasks 
+                    WHERE status = 'pending' 
+                    AND send_datetime <= ?
+                    """
+
+
+            async with db.execute(query, (check_time,)) as cursor:
                 tasks = await cursor.fetchall()
                 return [dict(task) for task in tasks]
-                
+                            
     except Exception as e:
         print(f"Error when receiving tasks: {e}")
+        exit(1)
         return []
 
 async def mark_task_as_done(task_id: int):
@@ -80,6 +83,7 @@ async def mark_task_as_done(task_id: int):
             return True
     except Exception as e:
         print(f"Error when updating task status {task_id}: {e}")
+        exit(1)
         return False
     
 
