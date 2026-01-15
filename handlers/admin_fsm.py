@@ -366,7 +366,7 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
         if callback.message and isinstance(callback.message, Message):
             await callback.message.edit_text(f"✅ {i18n.get('date_label')}: {date_str}")
             
-            text_msg = i18n.get("step-8-time") + f" ({date_str})" 
+            text_msg = i18n.get("step-8-time", date=date_str)
             await callback.message.answer(text_msg, reply_markup=make_back_keyboard(i18n))
         
         await state.set_state(CongratFSM.choose_time)
