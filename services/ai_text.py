@@ -13,14 +13,14 @@ else:
     model = None
     logging.warning("⚠️ GEMINI_API_KEY не найден! Генерация работать не будет.")
 
-async def get_congratulation(name: str, reason: str = "", description: str = "") -> str:
+async def get_congratulation(name: str, reason: str = "", description: str = "", language: str = "") -> str:
     if not model:
         return "Ошибка: Нет ключа API."
 
     prompt = (
         f"Напиши короткое, душевное поздравление c {reason} для {name}. "
         f"Учти детали: {description}. "
-        "Используй смайлики. Пиши на русском языке."
+        "Используй смайлики. Пиши на {language} языке."
     )
 
     try:
