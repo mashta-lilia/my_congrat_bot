@@ -5,7 +5,6 @@ from .date_time import router as dt_router
 from .management import router as mgmt_router
 
 admin_fsm_router = Router()
-
 admin_fsm_router.include_router(nav_router)
 admin_fsm_router.include_router(create_router)
 admin_fsm_router.include_router(dt_router)
