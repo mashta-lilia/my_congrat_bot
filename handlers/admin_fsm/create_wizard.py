@@ -187,11 +187,12 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
     if message.photo:
         photo_id = message.photo[-1].file_id
         await state.update_data(target_photo=photo_id)
+        feedback_text = "✅ Фото збережено" 
     elif message.text and message.text.lower() in ['no', 'нет', '-', 'skip', 'ні', 'nein']:
         await state.update_data(target_photo=None)
+        feedback_text = "👌 Пропущено" 
     else:
         if is_back_button(message.text, i18n): return 
-        
         await message.answer(i18n.get("err-photo"))
         return 
 
@@ -207,8 +208,8 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
         calendar = SimpleCalendar(locale="en_US.UTF-8", show_alerts=True)
         markup = await calendar.start_calendar()
     
-    await message.answer(reply_markup=make_back_keyboard(i18n))
+    await message.answer(feedback_text, reply_markup=make_back_keyboard(i18n))
+    
     await message.answer(i18n.get("step-7-date"), reply_markup=markup)
 
     await state.set_state(CongratFSM.choose_date)
-
