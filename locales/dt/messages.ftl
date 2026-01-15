@@ -73,3 +73,5 @@ btn-choose-user = 👤 Benutzer wählen
 btn-back = ⬅️ Zurück
 
 step-8-time = Оберіть час
+
+btn-choose-time: Zeit wählen

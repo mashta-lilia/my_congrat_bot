@@ -73,3 +73,5 @@ btn-choose-user = 👤 Select User
 btn-back = ⬅️ Back
 
 step-8-time = Chose the time
+
+btn-choose-time: Select Time

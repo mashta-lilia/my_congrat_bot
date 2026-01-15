@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Picker</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        input[type="time"] {
+            font-size: 28px;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--tg-theme-hint-color, #ccc);
+            background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            color: var(--tg-theme-text-color, #000);
+            outline: none;
+            margin: 20px 0;
+            width: 80%;
+            text-align: center;
+        }
+        #main-btn {
+            background-color: var(--tg-theme-button-color, #3390ec);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            padding: 14px 20px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 90%;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h3 id="header-text">Select Time</h3>
+    <input type="time" id="timePicker">
+    <button id="main-btn" onclick="sendTime()">Confirm</button>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+
+        const translations = {
+            "en": { header: "Select Time", btn: "Confirm Time" },
+            "uk": { header: "Оберіть час", btn: "Підтвердити час" },
+            "de": { header: "Zeit wählen", btn: "Bestätigen" },
+            "ru": { header: "Выберите время", btn: "Подтвердить время" }
+        };
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let lang = urlParams.get('lang') || 'en'; 
+        
+        if (!translations[lang]) lang = 'en';
+
+        document.getElementById("header-text").innerText = translations[lang].header;
+        document.getElementById("main-btn").innerText = translations[lang].btn;
+
+        function sendTime() {
+            let timeValue = document.getElementById("timePicker").value;
+            if (timeValue) {
+                tg.sendData(timeValue);
+            } else {
+                tg.HapticFeedback.notificationOccurred('error');
+            }
+        }
+    </script>
+</body>
+</html>

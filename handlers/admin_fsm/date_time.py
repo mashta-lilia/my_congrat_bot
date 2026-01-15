@@ -1,5 +1,5 @@
 from aiogram import Router, F
-from aiogram.types import Message, CallbackQuery, ReplyKeyboardRemove, KeyboardButton, ReplyKeyboardMarkup
+from aiogram.types import Message, CallbackQuery, ReplyKeyboardRemove, KeyboardButton, ReplyKeyboardMarkup, WebAppInfo
 from aiogram.fsm.context import FSMContext
 from aiogram_calendar import SimpleCalendar, SimpleCalendarCallback
 from datetime import datetime, timedelta
@@ -7,6 +7,9 @@ from datetime import datetime, timedelta
 from handlers.states import CongratFSM
 from database.methods import add_congratulation_task
 from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
+
+
+WEB_APP_URL = ",,," #нужно будет помеянть
 
 router = Router()
 
@@ -27,13 +30,13 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
         if selected_date < today:
             await callback.answer(i18n.get("err-date-past"), show_alert=True)
             markup = await calendar.start_calendar(year=selected_date.year, month=selected_date.month)
-            await callback.message.edit_reply_markup(reply_markup=markup) # type: ignore
+            await callback.message.edit_reply_markup(reply_markup=markup)
             return
 
         if selected_date > limit_date:
             await callback.answer(i18n.get("err-date-future"), show_alert=True)
             markup = await calendar.start_calendar(year=selected_date.year, month=selected_date.month)
-            await callback.message.edit_reply_markup(reply_markup=markup) # type: ignore
+            await callback.message.edit_reply_markup(reply_markup=markup)
             return
 
         date_str = date_obj.strftime("%Y-%m-%d")
@@ -43,16 +46,41 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
             await callback.message.edit_text(f"✅ {i18n.get('date_label')}: {date_str}")
             
             text_msg = i18n.get("step-8-time", date=date_str)
-            await callback.message.answer(text_msg, reply_markup=make_back_keyboard(i18n))
+            
+            full_url = f"{WEB_APP_URL}?lang={short_lang}"
+            
+            btn_clock_text = "⏰ " + (i18n.get("btn-choose-time") or "Set Time")
+            btn_back_text = i18n.get("btn-back")
+
+            keyboard = ReplyKeyboardMarkup(
+                keyboard=[
+                    [KeyboardButton(text=btn_clock_text, web_app=WebAppInfo(url=full_url))],
+                    [KeyboardButton(text=btn_back_text)]
+                ],
+                resize_keyboard=True
+            )
+            
+            await callback.message.answer(text_msg, reply_markup=keyboard)
         
         await state.set_state(CongratFSM.choose_time)
 
 
+@router.message(CongratFSM.choose_time, F.web_app_data)
+async def process_time_webapp(message: Message, state: FSMContext, i18n):
+    time_str = message.web_app_data.data
+    
+    await finalize_time_step(message, state, i18n, time_str)
+
+
 @router.message(CongratFSM.choose_time)
-async def process_time_choice(message: Message, state: FSMContext, i18n):
+async def process_time_text(message: Message, state: FSMContext, i18n):
     if is_back_button(message.text, i18n): return
 
-    await state.update_data(target_time=message.text)
+    await finalize_time_step(message, state, i18n, message.text)
+
+
+async def finalize_time_step(message: Message, state: FSMContext, i18n, time_val: str):
+    await state.update_data(target_time=time_val)
     
     data = await state.get_data()
     
@@ -69,7 +97,7 @@ async def process_time_choice(message: Message, state: FSMContext, i18n):
         f"🖼  Template: {data.get('target_template')}\n"
         f"📸 Photo: {has_photo}\n"
         f"📅 Date: {data.get('target_date')}\n"
-        f"⏰ Time: {data.get('target_time')}\n\n"
+        f"⏰ Time: {time_val}\n\n"
         f"{confirm_q}"
     )
     
@@ -116,8 +144,6 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
             
         except ValueError:
             await message.answer("Error: Wrong format date/time. Need YYYY-MM-DD HH:MM")
-
-        
 
     elif message.text == btn_no_text:
         await message.answer(i18n.get("final_not_ok"), reply_markup=ReplyKeyboardRemove())
