@@ -9,6 +9,7 @@ from handlers.states import CongratFSM
 from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 
 router = Router()
+router.message.filter(F.chat.type == "private")
 
 @router.message(Command("create"))
 @router.message(F.text == "➕ Створити")

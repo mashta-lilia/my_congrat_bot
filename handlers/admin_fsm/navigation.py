@@ -7,6 +7,7 @@ from aiogram_calendar import SimpleCalendar
 from handlers.states import CongratFSM
 
 router = Router()
+router.message.filter(F.chat.type == "private")
 
 @router.message(F.text.in_(["⬅️ Назад", "Back", "Zurück"]))
 async def process_back_step(message: Message, state: FSMContext, i18n):
