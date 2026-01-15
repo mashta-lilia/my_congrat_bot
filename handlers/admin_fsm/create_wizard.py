@@ -10,13 +10,6 @@ from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 
 router = Router()
 
-#--------------------------------------
-@router.message(Command("die"))
-async def cmd_die(message: Message):
-    
-    result = 1 / 0
-#--------------------------------------
-
 @router.message(Command("create"))
 @router.message(F.text == "➕ Створити")
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
