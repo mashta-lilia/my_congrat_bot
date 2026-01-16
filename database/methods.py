@@ -14,7 +14,7 @@ async def delete_task(session, task_id):
         await session.rollback()
         print(f"Error deleting task {task_id}: {e}")
 
-async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason="Birthday", style="душевный"):
+async def add_congratulation_task(chat_id, user_id, target_name, send_dt, generated_text="", template="") -> tuple[bool, str]:
     async with async_session() as session:
         # Check if chat exists in DB, if not, create it
         chat_stmt = select(Chat).where(Chat.chat_id == chat_id)
@@ -26,9 +26,9 @@ async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason
             chat_id=chat_id,
             user_id=user_id,
             target_name=target_name,
-            reason=reason,
             send_datetime=send_dt,
-            style=style,
+            genereted_text=generated_text,
+            template_path=template,
             status="pending"
         )
         session.add(new_task)
