@@ -6,21 +6,25 @@ from aiogram.enums import ChatMemberStatus
 from aiogram_calendar import SimpleCalendar 
 from handlers.states import CongratFSM
 from .utils import make_back_keyboard, is_back_button, LOCALE_MAP, LocalizedText
-
+from database.methods import get_chat_language
 
 router = Router()
 
 @router.message(Command("create"))
 @router.message(LocalizedText("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
-    # Пытаемся взять локаль прямо из i18n, так как middleware уже сделал работу
-    current_locale = i18n.locale 
-    
-    # Если вдруг там пусто, пробуем state, и в конце 'en'
+    data = await state.get_data()
+    current_locale = data.get("locale")
+
     if not current_locale:
-        data = await state.get_data()
-        current_locale = data.get("locale", "en")
-    
+        try:
+            current_locale = "en" 
+        except:
+            current_locale = "en"
+
+    if not isinstance(current_locale, str):
+        current_locale = "en"
+
     await state.clear()
     await state.update_data(locale=current_locale)
     
@@ -42,7 +46,6 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     
     await message.answer(i18n.get("step-1-choose"), reply_markup=keyboard)
     await state.set_state(CongratFSM.choose_chat)
-
 
 @router.message(CongratFSM.choose_chat, F.chat_shared)
 async def process_chat_choice(message: Message, state: FSMContext, i18n):
