@@ -89,3 +89,4 @@ placeholder-select-user = Оберіть людину або введіть ім
 err-user-selection = Помилка вибору користувача.
 
 default-group-name = Обрана група
+cancelled = ❌ Дія скасована.

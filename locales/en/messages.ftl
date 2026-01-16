@@ -88,3 +88,4 @@ placeholder-select-user = Select a user or type a name...
 err-user-selection = Error selecting user.
 
 default-group-name = Selected Group
+cancelled = ❌ Action cancelled.
