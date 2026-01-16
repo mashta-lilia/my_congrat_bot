@@ -1,7 +1,6 @@
 import asyncio
 from aiogram import Bot
 from database.methods import get_pending_tasks, mark_task_as_done, get_chat_language
-from database.models import Chat
 from services.ai_text import get_congratulation
 
 async def start_scheduler(bot: Bot):
@@ -16,7 +15,7 @@ async def start_scheduler(bot: Bot):
             style = task['style']
             language = await get_chat_language(user_id)
             try:
-                ai_text = await get_congratulation(name=user_name, reason=reason, description=style, language=language)
+                ai_text = await get_congratulation(name=user_name, reason=reason, description=style, language=language) # type: ignore
                 
                 if "Не удалось" in ai_text or "Ошибка" in ai_text:
                     text_to_send = f"🎉 Поздравляю! Сегодня {reason}: {user_name}!"
