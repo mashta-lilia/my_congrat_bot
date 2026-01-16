@@ -28,7 +28,7 @@ async def cmd_start(message: Message, i18n, state: FSMContext):
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="🇺🇸 English", callback_data="lang_en"),
-            InlineKeyboardButton(text="🇺🇦 Українська", callback_data="lang_uk"),
+            InlineKeyboardButton(text="🇺🇦 Українська", callback_data="lang_ua"),
             InlineKeyboardButton(text="🇩🇪 Deutsch", callback_data="lang_de"),
         ]
     ])
@@ -75,7 +75,8 @@ async def language_selection(
 
         # 3. Reset state
         await state.clear()
-        
+        await state.update_data(locale=selected_lang)
+
         # 4. Remove buttons
         try:
             await callback.message.edit_reply_markup(reply_markup=None)

@@ -128,15 +128,13 @@ async def get_tasks_by_user(user_id: int):
         result = await session.execute(stmt)
         return result.scalars().all()
 
-async def get_chat_language(chat_id: int) -> str:
+async def get_chat_language(chat_id: int):
+    # Пример на SQLAlchemy (подставьте свой код, если используете другое)
     async with async_session() as session:
-        result = await session.execute(select(Chat).where(Chat.chat_id == chat_id))
-        chat = result.scalar_one_or_none()
-        
-        if chat and chat.language: # type: ignore
-            return chat.language # type: ignore
-        return "ru"
-
+        user = await session.get(User, chat_id) # Или ваш запрос
+        if user:
+            return user.language_code # Поле, где хранится язык ('ua', 'en'...)
+        return None
 
 from sqlalchemy import select
 from database.models import Chat, async_session  # type: ignore

@@ -4,26 +4,25 @@ from aiogram.filters import Command, StateFilter, ChatMemberUpdatedFilter, JOIN_
 from aiogram.fsm.context import FSMContext  
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-# FIX: Changed set_user_language to set_chat_language
 from database.methods import get_tasks_by_user, mark_task_as_done, get_all_chats, add_chat, set_chat_language
 from keyboards.reply import get_main_menu
 from .utils import LocalizedText
 
 router = Router()
 
+
 @router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
 async def language_selection(message: Message, state: FSMContext, i18n):
     lang_code = "en"
-    if message.text == "🇺🇦 Українська":
-        lang_code = "ua"
-    elif message.text == "🇩🇪 Deutsch":
-        lang_code = "dt"
+    if "Українська" in message.text:
+        lang_code = "ua" 
+    elif "Deutsch" in message.text:
+        lang_code = "de"
     
-    # FIX: Using set_chat_language instead of set_user_language
-    # We use message.chat.id because in private chats it equals the user_id
     await set_chat_language(message.chat.id, lang_code)
     
     await state.clear()
+    await state.update_data(locale=lang_code) 
 
     responses = {
         "uk": "Мову змінено на Українську 🇺🇦",
@@ -31,7 +30,6 @@ async def language_selection(message: Message, state: FSMContext, i18n):
         "de": "Sprache auf Deutsch geändert 🇩🇪"
     }
     
-    # Passing the lang_code explicitly to get correct button labels if needed
     await message.answer(
         responses.get(lang_code, "Language set"), 
         reply_markup=get_main_menu(i18n) 

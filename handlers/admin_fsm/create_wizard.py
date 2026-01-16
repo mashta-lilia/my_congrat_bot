@@ -13,8 +13,13 @@ router = Router()
 @router.message(Command("create"))
 @router.message(LocalizedText("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
-    data = await state.get_data()
-    current_locale = data.get("locale", "en") 
+    # Пытаемся взять локаль прямо из i18n, так как middleware уже сделал работу
+    current_locale = i18n.locale 
+    
+    # Если вдруг там пусто, пробуем state, и в конце 'en'
+    if not current_locale:
+        data = await state.get_data()
+        current_locale = data.get("locale", "en")
     
     await state.clear()
     await state.update_data(locale=current_locale)
