@@ -112,15 +112,19 @@ async def get_tasks_by_user(user_id: int):
         return result.scalars().all()
 
 async def get_chat_language(chat_id: int):
-    # FIXED: Query 'Chat' table instead of undefined 'User'
-    async with async_session() as session:
-        stmt = select(Chat).where(Chat.chat_id == chat_id)
-        result = await session.execute(stmt)
-        chat_obj = result.scalar_one_or_none()
+    try:
+        async with async_session() as session:
+            stmt = select(Chat).where(Chat.chat_id == chat_id)
+            result = await session.execute(stmt)
+            chat_obj = result.scalar_one_or_none()
+            return chat_obj.language if chat_obj else None
+
+    except SQLAlchemyError as e: # type: ignore
+        print(f"Database error in get_chat_language: {e}")
+        return None
         
-        if chat_obj:
-            # We assume the column is named 'language' based on your add_user function
-            return chat_obj.language 
+    except Exception as e:
+        print(f"Unexpected error in get_chat_language: {e}")
         return None
 
 async def add_user(chat_id: int, username: str = "", lang: str = "en"):
