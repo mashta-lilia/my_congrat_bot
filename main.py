@@ -32,21 +32,27 @@ async def main():
 
     translator_hub = create_translator_hub()
 
-    dp.message.middleware(TranslatorRunnerMiddleware())
-    dp.callback_query.middleware(TranslatorRunnerMiddleware())
+    # --- ВИПРАВЛЕННЯ 1: outer_middleware ---
+    # Це дозволяє використовувати i18n всередині фільтрів (LocalizedText)
+    dp.message.outer_middleware(TranslatorRunnerMiddleware())
+    dp.callback_query.outer_middleware(TranslatorRunnerMiddleware())
+    # ---------------------------------------
 
     dp["_translator_hub"] = translator_hub
 
+    # --- ВИПРАВЛЕННЯ 2: Структура роутерів ---
+    # Підключаємо start_router напряму
+    dp.include_router(start_router)
+
     root_private_router = Router()
-
     root_private_router.message.filter(F.chat.type == ChatType.PRIVATE)
-    root_private_router.callback_query.filter(F.chat.type == ChatType.PRIVATE)
-
-    root_private_router.include_router(start_router)
+    
+    # Підключаємо адмінку всередину приватного роутера
     root_private_router.include_router(admin_router)
 
     dp.include_router(root_private_router)
     dp.include_router(error_router)
+    # ----------------------------------------
 
     print("Checking DataBase...")
     await init_db()

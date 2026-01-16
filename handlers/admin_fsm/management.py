@@ -1,37 +1,45 @@
 from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery, InlineKeyboardButton, ChatMemberUpdated
 from aiogram.filters import Command, StateFilter, ChatMemberUpdatedFilter, JOIN_TRANSITION, Filter
+from aiogram.fsm.context import FSMContext  
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from database.methods import get_tasks_by_user, mark_task_as_done, get_all_chats, add_chat
+# FIX: Changed set_user_language to set_chat_language
+from database.methods import get_tasks_by_user, mark_task_as_done, get_all_chats, add_chat, set_chat_language
 from keyboards.reply import get_main_menu
+from .utils import LocalizedText
 
 router = Router()
 
-class LocalizedText(Filter):
-    def __init__(self, key: str):
-        self.key = key
-    async def __call__(self, message: Message, i18n) -> bool:
-        return message.text == i18n.get(self.key)
-
-
-from database.methods import set_user_language 
-
 @router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
 async def language_selection(message: Message, state: FSMContext, i18n):
-    lang_code = "en" 
+    lang_code = "en"
     if message.text == "🇺🇦 Українська":
         lang_code = "uk"
     elif message.text == "🇩🇪 Deutsch":
         lang_code = "de"
     
-    await set_user_language(message.from_user.id, lang_code)
-    await message.answer(f"Language set to {lang_code}", reply_markup=get_main_menu())
+    # FIX: Using set_chat_language instead of set_user_language
+    # We use message.chat.id because in private chats it equals the user_id
+    await set_chat_language(message.chat.id, lang_code)
     
     await state.clear()
 
+    responses = {
+        "uk": "Мову змінено на Українську 🇺🇦",
+        "en": "Language set to English 🇺🇸",
+        "de": "Sprache auf Deutsch geändert 🇩🇪"
+    }
+    
+    # Passing the lang_code explicitly to get correct button labels if needed
+    await message.answer(
+        responses.get(lang_code, "Language set"), 
+        reply_markup=get_main_menu(i18n) 
+    )
+
+
 @router.message(Command("check"))
-@router.message(LocalizedText("check-test")) 
+@router.message(LocalizedText("check")) 
 async def cmd_check_my_tasks(message: Message, i18n):
     if not message.from_user:
         return
@@ -43,8 +51,7 @@ async def cmd_check_my_tasks(message: Message, i18n):
         await message.answer(i18n.get("no_planned"))
         return
 
-
-    header = f"📋 {i18n.get('list_header')}\n"
+    header = f"📋 <b>{i18n.get('list_header')}</b>\n" 
     lines = [header]
     
     for i, task in enumerate(tasks, start=1):
@@ -60,7 +67,6 @@ async def cmd_check_my_tasks(message: Message, i18n):
 
     lines.append("\n/del")
     await message.answer("\n".join(lines), parse_mode="HTML")
-
 
 @router.message(Command("del"))
 @router.message(LocalizedText("delete")) 
@@ -78,21 +84,12 @@ async def cmd_delete_my_tasks(message: Message, i18n):
 
     for task in tasks:
         dt_str = task.send_datetime.strftime("%d.%m %H:%M")
-
         btn_text = f"❌ {task.target_name[:10]}... | {dt_str}"
-        
-        builder.row(InlineKeyboardButton(
-            text=btn_text, 
-            callback_data=f"del_task_{task.task_id}"
-        ))
+        builder.row(InlineKeyboardButton(text=btn_text, callback_data=f"del_task_{task.task_id}"))
 
     builder.row(InlineKeyboardButton(text=i18n.get("cancel", "Cancel"), callback_data="cancel_del"))
     
-    await message.answer(
-        i18n.get("click_del"), 
-        reply_markup=builder.as_markup()
-    )
-
+    await message.answer(i18n.get("click_del"), reply_markup=builder.as_markup())
 
 @router.callback_query(F.data.startswith("del_task_"))
 async def process_delete(callback: CallbackQuery, i18n):
@@ -116,7 +113,6 @@ async def process_delete(callback: CallbackQuery, i18n):
             
     await callback.answer()
 
-
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
     try:
@@ -134,7 +130,6 @@ async def cmd_check_db(message: Message):
         await message.answer(f"Error reading DB: {e}")
         print(f"Error reading DB: {e}")
 
-
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
 async def on_bot_joined(event: ChatMemberUpdated):
     try:
@@ -143,14 +138,10 @@ async def on_bot_joined(event: ChatMemberUpdated):
         print(f"Error saving chat: {e}")
 
     if event.bot:
-        await event.bot.send_message(
-            chat_id=event.chat.id, 
-            text="Hello! I am ready to work." 
-        )
+        await event.bot.send_message(chat_id=event.chat.id, text="Hello! I am ready to work.")
 
 @router.message(StateFilter(None))
 async def reject_unknown_text_in_menu(message: Message, i18n):
-
     if message.text and message.text.startswith("/"):
         return
 
@@ -158,8 +149,8 @@ async def reject_unknown_text_in_menu(message: Message, i18n):
         await message.delete()
     except:
         pass 
-        
+    
     await message.answer(
         i18n.get("err-use-buttons"), 
-        reply_markup=get_main_menu() 
+        reply_markup=get_main_menu(i18n) 
     )

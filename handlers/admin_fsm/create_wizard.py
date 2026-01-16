@@ -5,13 +5,13 @@ from aiogram.filters import Command
 from aiogram.enums import ChatMemberStatus 
 from aiogram_calendar import SimpleCalendar 
 from handlers.states import CongratFSM
+from .utils import make_back_keyboard, is_back_button, LOCALE_MAP, LocalizedText
 
-from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 
 router = Router()
 
 @router.message(Command("create"))
-@router.message(F.text == "➕ Створити")
+@router.message(LocalizedText("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     data = await state.get_data()
     current_locale = data.get("locale", "en") 

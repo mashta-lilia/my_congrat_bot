@@ -20,7 +20,7 @@ async def process_back_step(message: Message, state: FSMContext, i18n):
     back_key_text = i18n.get("btn-back")
 
     if current_state == CongratFSM.choose_chat:
-        await message.answer(i18n.get("cancelled"), reply_markup=get_main_menu())
+        await message.answer(i18n.get("cancelled"), reply_markup=get_main_menu(i18n))
         await state.clear()
         
     elif current_state == CongratFSM.choose_user:
