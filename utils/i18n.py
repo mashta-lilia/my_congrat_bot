@@ -1,21 +1,22 @@
-from fluentogram import FluentTranslator, TranslatorHub
 from fluent_compiler.bundle import FluentBundle
+from fluentogram import FluentTranslator, TranslatorHub
 
 def create_translator_hub():
     translator_hub = TranslatorHub(
         {
             "ua": ("ua", "en"),
             "en": ("en", "ua"),
-            "de": ("de", "en"), 
+            "de": ("de", "en"),
         },
         [
             FluentTranslator(
-                locale="ua",
+                locale="ua",  
                 translator=FluentBundle.from_files(
-                    "ua-UA",
+                    "uk-UA",  
                     filenames=["locales/ua/messages.ftl"] 
                 )
             ),
+            
             FluentTranslator(
                 locale="en",
                 translator=FluentBundle.from_files(
@@ -27,7 +28,7 @@ def create_translator_hub():
                 locale="de",
                 translator=FluentBundle.from_files(
                     "de-DE",
-                    filenames=["locales/de/messages.ftl"] 
+                    filenames=["locales/de/messages.ftl"]
                 )
             ),
         ],
