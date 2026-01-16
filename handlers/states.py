@@ -6,6 +6,7 @@ class CongratFSM(StatesGroup):
     choose_user = State()     # Шаг 2 
     input_reason = State()    # Шаг 3
     choose_style = State()    # Шаг 4
+    custom_style = State() 
     choose_template = State() # Шаг 5
     input_photo = State()     # Шаг 6
     choose_date = State()     # Шаг 7

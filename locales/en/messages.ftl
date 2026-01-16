@@ -15,6 +15,7 @@ step-3-reason = Step 3. What is the occasion? (e.g., Birthday, Promotion)
 
 # --- STEP 4: STYLE ---
 step-4-style = Step 4. Choose the congratulation style:
+step-4-custom-prompt = ✍️ Please write the style you want for the greeting:
 btn-funny = 😎 Funny
 btn-formal = 👔 Formal
 btn-heartfelt = 🤗 Heartfelt
@@ -79,3 +80,11 @@ btn-choose-time = Select Time
 check = 🟰 Check
 delete = ➖ Delete
 create = ➕ Create
+
+feedback-photo-saved = ✅ Photo saved
+feedback-photo-skipped = 👌 Skipped
+
+placeholder-select-user = Select a user or type a name...
+err-user-selection = Error selecting user.
+
+default-group-name = Selected Group
