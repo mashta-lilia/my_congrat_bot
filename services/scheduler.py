@@ -8,13 +8,13 @@ async def start_scheduler(bot: Bot):
     while True:
         tasks = await get_pending_tasks()
         for task in tasks:
+            user_id = task['user_id']
             chat_id = task['chat_id']
             user_name = task['target_name']
             reason = task['reason']
-            send_datetime = task['send_datetime']
             task_id = task['task_id']
             style = task['style']
-            language = await get_chat_language(chat_id)
+            language = await get_chat_language(user_id)
             try:
                 ai_text = await get_congratulation(name=user_name, reason=reason, description=style, language=language)
                 
