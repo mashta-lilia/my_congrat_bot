@@ -3,6 +3,7 @@ from aiogram.types import Message, CallbackQuery, InlineKeyboardButton, ChatMemb
 from aiogram.filters import Command, StateFilter, ChatMemberUpdatedFilter, JOIN_TRANSITION, Filter
 from aiogram.fsm.context import FSMContext  
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from fluentogram import TranslatorHub
 
 from database.methods import get_tasks_by_user, mark_task_as_done, get_all_chats, add_chat, set_chat_language
 from keyboards.reply import get_main_menu
@@ -10,29 +11,39 @@ from .utils import LocalizedText
 
 router = Router()
 
-
 @router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
-async def language_selection(message: Message, state: FSMContext, i18n):
+async def language_selection(message: Message, state: FSMContext, i18n, _translator_hub: TranslatorHub):
     lang_code = "en"
     if "Українська" in message.text:
-        lang_code = "ua" 
+        lang_code = "ua"  
     elif "Deutsch" in message.text:
         lang_code = "de"
-    
+
     await set_chat_language(message.chat.id, lang_code)
     
     await state.clear()
     await state.update_data(locale=lang_code) 
 
+
+    try:
+        new_i18n = _translator_hub.get_translator_by_locale(lang_code)
+    except Exception:
+        new_i18n = i18n
+
     responses = {
-        "uk": "Мову змінено на Українську 🇺🇦",
+        "ua": "Мову змінено на Українську 🇺🇦",
         "en": "Language set to English 🇺🇸",
         "de": "Sprache auf Deutsch geändert 🇩🇪"
     }
     
+    text_res = responses.get(lang_code, new_i18n.get("lang-selected"))
+    if not text_res:
+         text_res = f"Language: {lang_code}"
+
+
     await message.answer(
-        responses.get(lang_code, "Language set"), 
-        reply_markup=get_main_menu(i18n) 
+        text_res, 
+        reply_markup=get_main_menu(new_i18n) 
     )
 
 
