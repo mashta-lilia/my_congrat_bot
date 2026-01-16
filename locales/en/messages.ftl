@@ -89,3 +89,8 @@ err-user-selection = Error selecting user.
 
 default-group-name = Selected Group
 cancelled = ❌ Action cancelled.
+
+notify-bot-kicked = 
+    ⚠️ Attention!
+    The bot was removed from the group { $chat_title }.
+    Your scheduled congratulations in this group have been cancelled.
