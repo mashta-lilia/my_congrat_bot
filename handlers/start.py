@@ -6,6 +6,7 @@ from aiogram.fsm.state import State, StatesGroup
 from fluentogram import TranslatorHub
 from keyboards.reply import get_main_menu
 from database.methods import add_user, set_chat_language
+from aiogram.enums import ChatType
 
 router = Router()
 
@@ -13,7 +14,7 @@ class SetupState(StatesGroup):
     choosing_language = State()
 
 # --- 1. Команда /start ---
-@router.message(Command("start"))
+@router.message(Command("start"), F.chat.type == ChatType.PRIVATE)
 async def cmd_start(message: Message, i18n, state: FSMContext):
     
     await state.set_state(SetupState.choosing_language) 
