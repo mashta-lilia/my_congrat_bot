@@ -24,7 +24,7 @@ async def get_congratulation(name: str, reason: str = "", description: str = "",
     f"- Recipient: {name}\n"
     f"- Details: {description}\n\n"
     f"INSTRUCTIONS:\n"
-    f"1. Write a short, soulful message based on the context above.\n"
+    f"1.Write a short, heartfelt message of up to 2000 characters, based on the above context.\n"
     f"2. Use smileys.\n"
     f"3. OUTPUT MUST BE ONLY IN '{language}'. Do not include any other language.\n\n"
     )

@@ -18,11 +18,9 @@ class Task(Base):
     task_id = Column(Integer, primary_key=True)
     chat_id = Column(BigInteger, ForeignKey("chats.chat_id"))
     target_name = Column(String)
-    reason = Column(Text)
-    style = Column(String, default="Neutral")
     template_path = Column(String)
-    generated_text = Column(Text)
     send_datetime = Column(DateTime)
+    genereted_text = Column(Text)
     status = Column(String, default="pending")
     __table_args__ = (
         UniqueConstraint('chat_id', 'send_datetime', name = 'unique_chat_date'), )
