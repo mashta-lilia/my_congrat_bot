@@ -15,9 +15,9 @@ router = Router()
 async def language_selection(message: Message, state: FSMContext, i18n):
     lang_code = "en"
     if message.text == "🇺🇦 Українська":
-        lang_code = "uk"
+        lang_code = "ua"
     elif message.text == "🇩🇪 Deutsch":
-        lang_code = "de"
+        lang_code = "dt"
     
     # FIX: Using set_chat_language instead of set_user_language
     # We use message.chat.id because in private chats it equals the user_id
