@@ -1,15 +1,61 @@
-from aiogram import Router, F
+from aiogram import Router, F, Bot
 from aiogram.types import Message, CallbackQuery, InlineKeyboardButton, ChatMemberUpdated
 from aiogram.filters import Command, StateFilter, ChatMemberUpdatedFilter, JOIN_TRANSITION, Filter
-from aiogram.fsm.context import FSMContext  
+from aiogram.filters.chat_member_updated import KICKED, LEFT
+
+from aiogram.fsm.context import FSMContext
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from fluentogram import TranslatorHub
 
-from database.methods import get_tasks_by_user, mark_task_as_done, get_all_chats, add_chat, set_chat_language
+from database.methods import (
+    get_tasks_by_user, 
+    mark_task_as_done, 
+    get_all_chats, 
+    add_chat, 
+    set_chat_language, 
+    get_user_ids_from_chat_tasks, 
+    get_chat_language
+)
 from keyboards.reply import get_main_menu
 from .utils import LocalizedText
 
 router = Router()
+
+@router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=(KICKED | LEFT)))
+async def on_bot_removed_from_group(
+    event: ChatMemberUpdated, 
+    bot: Bot, 
+    _translator_hub: TranslatorHub
+):
+    chat_id = event.chat.id
+    chat_title = event.chat.title or "Unknown Chat"
+    
+    user_ids = await get_user_ids_from_chat_tasks(chat_id)
+
+    if not user_ids:
+        return
+
+    print(f"Bot removed from {chat_title}. Notifying {len(user_ids)} users...")
+
+    for user_id in user_ids:
+        try:
+            user_lang = await get_chat_language(user_id)
+            
+            if not user_lang:
+                user_lang = "en"
+
+            i18n = _translator_hub.get_translator_by_locale(user_lang)
+        
+            text = i18n.get("notify-bot-kicked", chat_title=chat_title)
+            
+            if not text:
+                text = (f"⚠️ Bot was removed from group <b>{chat_title}</b>.\n"
+                        "Tasks cancelled.")
+
+            await bot.send_message(chat_id=user_id, text=text)
+            
+        except Exception as e:
+            print(f"Failed to notify user {user_id}: {e}")
 
 @router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
 async def language_selection(message: Message, state: FSMContext, i18n, _translator_hub: TranslatorHub):
@@ -43,7 +89,6 @@ async def language_selection(message: Message, state: FSMContext, i18n, _transla
         text_res, 
         reply_markup=get_main_menu(new_i18n) 
     )
-
 
 @router.message(Command("check"))
 @router.message(LocalizedText("check")) 
@@ -98,6 +143,7 @@ async def cmd_delete_my_tasks(message: Message, i18n):
     
     await message.answer(i18n.get("click_del"), reply_markup=builder.as_markup())
 
+
 @router.callback_query(F.data.startswith("del_task_"))
 async def process_delete(callback: CallbackQuery, i18n):
     if not callback.data:
@@ -137,6 +183,7 @@ async def cmd_check_db(message: Message):
         await message.answer(f"Error reading DB: {e}")
         print(f"Error reading DB: {e}")
 
+
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
 async def on_bot_joined(event: ChatMemberUpdated):
     try:
@@ -147,17 +194,4 @@ async def on_bot_joined(event: ChatMemberUpdated):
     if event.bot:
         await event.bot.send_message(chat_id=event.chat.id, text="Hello! I am ready to work.")
 
-@router.message(StateFilter(None))
-async def reject_unknown_text_in_menu(message: Message, i18n):
-    if message.text and message.text.startswith("/"):
-        return
 
-    try:
-        await message.delete()
-    except:
-        pass 
-    
-    await message.answer(
-        i18n.get("err-use-buttons"), 
-        reply_markup=get_main_menu(i18n) 
-    )
