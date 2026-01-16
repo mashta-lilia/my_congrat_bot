@@ -6,15 +6,12 @@ from aiogram.fsm.state import State, StatesGroup
 from fluentogram import TranslatorHub
 from keyboards.reply import get_main_menu
 from database.methods import add_user, set_chat_language
-from aiogram.enums import ChatType
 
 router = Router()
-
 class SetupState(StatesGroup):
     choosing_language = State()
 
-# --- 1. Команда /start ---
-@router.message(Command("start"), F.chat.type == ChatType.PRIVATE)
+@router.message(Command("start"))
 async def cmd_start(message: Message, i18n, state: FSMContext):
     
     await state.set_state(SetupState.choosing_language) 
@@ -29,7 +26,6 @@ async def cmd_start(message: Message, i18n, state: FSMContext):
     await message.answer(i18n.get("start-hello"), reply_markup=keyboard)
 
 
-# --- 1.5. ПЕРЕХВАТЧИК СООБЩЕНИЙ ---
 @router.message(SetupState.choosing_language)
 async def reject_messages_until_lang_selected(message: Message, i18n):
     try:
@@ -40,7 +36,6 @@ async def reject_messages_until_lang_selected(message: Message, i18n):
     await message.answer(i18n.get("err-use-buttons"))
     
 
-# --- 2. Обработка нажатия кнопок ---
 @router.callback_query(F.data.startswith("lang_"))
 async def language_selection(
     callback: CallbackQuery, 
