@@ -1,10 +1,21 @@
 from ast import stmt
 from datetime import datetime, timedelta
 import aiosqlite
+from requests import session
 from sqlalchemy import select, and_, update
 from database.models import async_session, Task, Chat
 
 DB_NAME = "data/bot.db"
+
+async def delete_task(session, task_id):
+    task = await session.get(Task, task_id)
+    try:
+        session.delete(task)
+        await session.commit()
+    except Exception as e:
+        await session.rollback()
+        print(f"Error deleting task {task_id}: {e}")
+
 async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason="Birthday", style="душевный"):
     async with async_session() as session:
         '''now = datetime.now()
@@ -88,6 +99,7 @@ async def mark_task_as_done(task_id: int):
                 "UPDATE tasks SET status = 'done' WHERE task_id = ?", 
                 (task_id,)
             )
+            await delete_task(async_session, task_id)
             await db.commit()
             return True
     except Exception as e:
