@@ -259,6 +259,31 @@ async def prompt_template_choice(message: Message, i18n, state: FSMContext):
     await message.answer(i18n.get("step-5-template"), reply_markup=keyboard)
     await state.set_state(CongratFSM.choose_template)
 
+@router.message(CongratFSM.choose_template)
+async def process_template_choice(message: Message, state: FSMContext, i18n):
+    text = message.text
+
+    if is_back_button(text, i18n):
+        data = await state.get_data()
+        msg_fake = message.model_copy(update={'text': data.get('target_reason', '...')})
+        await process_reason_input(msg_fake, state, i18n)
+        return
+
+    allowed_templates = [
+        i18n.get("btn-balloons"),
+        i18n.get("btn-cake"),
+        i18n.get("btn-space"),
+        i18n.get("btn-neutral")
+    ]
+
+    if text not in allowed_templates:
+        await message.answer(i18n.get("err-use-buttons"))
+        return
+
+    await state.update_data(target_template=text)
+
+    await message.answer(i18n.get("step-6-photo"), reply_markup=make_back_keyboard(i18n))
+    await state.set_state(CongratFSM.input_photo)
 
 @router.message(CongratFSM.input_photo)
 async def process_photo_input(message: Message, state: FSMContext, i18n):
