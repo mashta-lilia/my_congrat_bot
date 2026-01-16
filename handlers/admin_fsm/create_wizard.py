@@ -10,6 +10,48 @@ from database.methods import get_chat_language
 
 router = Router()
 
+async def show_style_selection(message: Message, state: FSMContext, i18n):
+    btn_funny = KeyboardButton(text=i18n.get("btn-funny"))
+    btn_formal = KeyboardButton(text=i18n.get("btn-formal"))
+    btn_heartfelt = KeyboardButton(text=i18n.get("btn-heartfelt"))
+    btn_custom = KeyboardButton(text=i18n.get("btn-custom"))
+    btn_back = KeyboardButton(text=i18n.get("btn-back"))
+
+    keyboard = ReplyKeyboardMarkup(
+        keyboard=[
+            [btn_funny, btn_formal],
+            [btn_heartfelt, btn_custom],
+            [btn_back]
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True 
+    )
+
+    await message.answer(i18n.get("step-4-style"), reply_markup=keyboard)
+    await state.set_state(CongratFSM.choose_style)
+
+
+async def prompt_template_choice(message: Message, i18n, state: FSMContext):
+    btn_balloons = KeyboardButton(text=i18n.get("btn-balloons"))
+    btn_cake = KeyboardButton(text=i18n.get("btn-cake"))
+    btn_space = KeyboardButton(text=i18n.get("btn-space"))
+    btn_neutral = KeyboardButton(text=i18n.get("btn-neutral"))
+    btn_back = KeyboardButton(text=i18n.get("btn-back"))
+
+    keyboard = ReplyKeyboardMarkup(
+        keyboard=[
+            [btn_balloons, btn_cake],
+            [btn_space, btn_neutral],
+            [btn_back]
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True
+    )
+
+    await message.answer(i18n.get("step-5-template"), reply_markup=keyboard)
+    await state.set_state(CongratFSM.choose_template)
+
+
 @router.message(Command("create"))
 @router.message(LocalizedText("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
@@ -46,6 +88,7 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     
     await message.answer(i18n.get("step-1-choose"), reply_markup=keyboard)
     await state.set_state(CongratFSM.choose_chat)
+
 
 @router.message(CongratFSM.choose_chat, F.chat_shared)
 async def process_chat_choice(message: Message, state: FSMContext, i18n):
@@ -106,6 +149,19 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
     await state.set_state(CongratFSM.choose_user)
 
 
+@router.message(CongratFSM.choose_chat)
+async def process_chat_choice_invalid(message: Message, i18n):
+    if is_back_button(message.text, i18n):
+        return 
+
+    try:
+        await message.delete()
+    except:
+        pass
+
+    await message.answer(i18n.get("err-use-buttons"))
+
+
 @router.message(CongratFSM.choose_user, F.users_shared)
 async def process_user_choice_button(message: Message, state: FSMContext, i18n):
     if not message.users_shared or not message.users_shared.users:
@@ -137,19 +193,6 @@ async def process_user_choice_button(message: Message, state: FSMContext, i18n):
     await state.set_state(CongratFSM.input_reason)
 
 
-@router.message(CongratFSM.choose_chat)
-async def process_chat_choice_invalid(message: Message, i18n):
-    if is_back_button(message.text, i18n):
-        return 
-
-    try:
-        await message.delete()
-    except:
-        pass
-
-    await message.answer(i18n.get("err-use-buttons"))
-
-
 @router.message(CongratFSM.choose_user, F.text)
 async def process_user_choice_text(message: Message, state: FSMContext, i18n):
     if is_back_button(message.text, i18n):
@@ -169,36 +212,40 @@ async def process_user_choice_text(message: Message, state: FSMContext, i18n):
     )
     await state.set_state(CongratFSM.input_reason)
 
+
 @router.message(CongratFSM.input_reason)
 async def process_reason_input(message: Message, state: FSMContext, i18n):
     if is_back_button(message.text, i18n): 
+        
+        btn_select_user = KeyboardButton(
+            text=i18n.get("btn-choose-user"), 
+            request_users=KeyboardButtonRequestUsers(
+                request_id=2, 
+                user_is_bot=False,
+                request_name=True 
+            )
+        )
+        btn_back = KeyboardButton(text=i18n.get("btn-back"))
+
+        keyboard = ReplyKeyboardMarkup(
+            keyboard=[[btn_select_user], [btn_back]],
+            resize_keyboard=True,
+            one_time_keyboard=True,
+            input_field_placeholder=i18n.get("placeholder-select-user") 
+        )
+
+        await message.answer(i18n.get("step-2-choose-user"), reply_markup=keyboard)
+        await state.set_state(CongratFSM.choose_user)
         return
 
     await state.update_data(target_reason=message.text)
     
-    btn_funny = KeyboardButton(text=i18n.get("btn-funny"))
-    btn_formal = KeyboardButton(text=i18n.get("btn-formal"))
-    btn_heartfelt = KeyboardButton(text=i18n.get("btn-heartfelt"))
-    btn_custom = KeyboardButton(text=i18n.get("btn-custom"))
-    btn_back = KeyboardButton(text=i18n.get("btn-back"))
-
-    keyboard = ReplyKeyboardMarkup(
-        keyboard=[
-            [btn_funny, btn_formal],
-            [btn_heartfelt, btn_custom],
-            [btn_back]
-        ],
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
-
-    await message.answer(i18n.get("step-4-style"), reply_markup=keyboard)
-    await state.set_state(CongratFSM.choose_style)
-
+    await show_style_selection(message, state, i18n)
 
 @router.message(CongratFSM.choose_style)
 async def process_style_choice(message: Message, state: FSMContext, i18n):
     text = message.text
+    
     if is_back_button(text, i18n):
         await message.answer(i18n.get("step-3-reason"), reply_markup=make_back_keyboard(i18n))
         await state.set_state(CongratFSM.input_reason)
@@ -229,9 +276,7 @@ async def process_style_choice(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.custom_style)
 async def process_custom_style_input(message: Message, state: FSMContext, i18n):
     if is_back_button(message.text, i18n):
-        data = await state.get_data()
-        msg_fake = message.model_copy(update={'text': data.get('target_reason', '...')})
-        await process_reason_input(msg_fake, state, i18n)
+        await show_style_selection(message, state, i18n)
         return
 
     await state.update_data(target_style=message.text)
@@ -239,34 +284,12 @@ async def process_custom_style_input(message: Message, state: FSMContext, i18n):
     await prompt_template_choice(message, i18n, state)
 
 
-async def prompt_template_choice(message: Message, i18n, state: FSMContext):
-    btn_balloons = KeyboardButton(text=i18n.get("btn-balloons"))
-    btn_cake = KeyboardButton(text=i18n.get("btn-cake"))
-    btn_space = KeyboardButton(text=i18n.get("btn-space"))
-    btn_neutral = KeyboardButton(text=i18n.get("btn-neutral"))
-    btn_back = KeyboardButton(text=i18n.get("btn-back"))
-
-    keyboard = ReplyKeyboardMarkup(
-        keyboard=[
-            [btn_balloons, btn_cake],
-            [btn_space, btn_neutral],
-            [btn_back]
-        ],
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
-
-    await message.answer(i18n.get("step-5-template"), reply_markup=keyboard)
-    await state.set_state(CongratFSM.choose_template)
-
 @router.message(CongratFSM.choose_template)
 async def process_template_choice(message: Message, state: FSMContext, i18n):
     text = message.text
 
     if is_back_button(text, i18n):
-        data = await state.get_data()
-        msg_fake = message.model_copy(update={'text': data.get('target_reason', '...')})
-        await process_reason_input(msg_fake, state, i18n)
+        await show_style_selection(message, state, i18n)
         return
 
     allowed_templates = [
@@ -285,6 +308,7 @@ async def process_template_choice(message: Message, state: FSMContext, i18n):
     await message.answer(i18n.get("step-6-photo"), reply_markup=make_back_keyboard(i18n))
     await state.set_state(CongratFSM.input_photo)
 
+
 @router.message(CongratFSM.input_photo)
 async def process_photo_input(message: Message, state: FSMContext, i18n):
     if message.photo:
@@ -295,7 +319,9 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
         await state.update_data(target_photo=None)
         feedback_text = i18n.get("feedback-photo-skipped")
     else:
-        if is_back_button(message.text, i18n): return 
+        if is_back_button(message.text, i18n): 
+            await prompt_template_choice(message, i18n, state)
+            return 
         await message.answer(i18n.get("err-photo"))
         return
 
