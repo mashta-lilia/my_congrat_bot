@@ -95,3 +95,20 @@ notify-bot-kicked =
     ⚠️ Увага!
     Бота було видалено з групи { $chat_title }.
     Ваші заплановані привітання в цій групі скасовано.
+
+step-9-description = ✍️ Ваші побажання до тексту? Напишіть нижче або надішліть «-», щоб пропустити.
+feedback-desc-skipped = 👌 Без додаткових побажань.
+feedback-desc-saved = 📝 Побажання збережено.
+summary-wishes = 📝 Побажання
+
+summary-chat = 💬 Чат
+summary-user = 👤 Користувач
+summary-reason = 🎉 Привід
+summary-style = 🎨 Стиль
+summary-template = 🖼 Шаблон
+summary-photo = 📸 Фото
+summary-date = 📅 Дата
+summary-time = ⏰ Час
+summary-wishes = 📝 Побажання
+
+err-text-only = ⚠️ Будь ласка, надішліть текстове повідомлення або «-», щоб пропустити.

@@ -94,3 +94,20 @@ notify-bot-kicked =
     ⚠️ Attention!
     The bot was removed from the group { $chat_title }.
     Your scheduled congratulations in this group have been cancelled.
+
+step-9-description = ✍️ Do you have any specific wishes for the congratulation? Write them below or send «-» to skip.
+feedback-desc-skipped = 👌 No specific wishes added.
+feedback-desc-saved = 📝 Wishes saved.
+summary-wishes = 📝 Wishes
+
+summary-chat = 💬 Chat
+summary-user = 👤 User
+summary-reason = 🎉 Reason
+summary-style = 🎨 Style
+summary-template = 🖼 Template
+summary-photo = 📸 Photo
+summary-date = 📅 Date
+summary-time = ⏰ Time
+summary-wishes = 📝 Wishes
+
+err-text-only = ⚠️ Please send a text message or «-» to skip.

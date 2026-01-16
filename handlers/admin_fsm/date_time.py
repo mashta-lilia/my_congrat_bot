@@ -81,25 +81,68 @@ async def process_time_text(message: Message, state: FSMContext, i18n):
     await finalize_time_step(message, state, i18n, message.text) # type: ignore
 
 
+
 async def finalize_time_step(message: Message, state: FSMContext, i18n, time_val: str):
     await state.update_data(target_time=time_val)
     
+    btn_skip = KeyboardButton(text="-") 
+    btn_back = KeyboardButton(text=i18n.get("btn-back"))
+
+    keyboard = ReplyKeyboardMarkup(
+        keyboard=[
+            [btn_skip],
+            [btn_back]
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True
+    )
+
+    await message.answer(i18n.get("step-9-description"), reply_markup=keyboard)
+    await state.set_state(CongratFSM.adding_description)
+
+
+@router.message(CongratFSM.adding_description)
+async def process_description(message: Message, state: FSMContext, i18n):
+    if not message.text:
+        await message.answer(i18n.get("err-text-only"))
+        return
+
+    if is_back_button(message.text, i18n):
+        return
+
+    user_text = message.text.strip()
+    
+    if user_text in ["-", "skip", "no", "нет", "—", "ні", "nein"]:
+        description = None
+        feedback = i18n.get("feedback-desc-skipped")
+    else:
+        description = user_text
+        feedback = i18n.get("feedback-desc-saved")
+
+    await state.update_data(target_description=description)
+
     data = await state.get_data()
     
     caption = i18n.get("summary-caption")
     confirm_q = i18n.get("summary-confirm")
-    has_photo = "✅ Yes" if data.get('target_photo') else "❌ No"
+    
+    has_photo = "✅" if data.get('target_photo') else "❌"
+    
+
+    desc_label = i18n.get("summary-wishes")
+    desc_text = description if description else "-"
     
     summary_text = (
         f"{caption}\n\n"
-        f"💬 Chat: {data.get('target_chat')}\n" 
-        f"👤 User: {data.get('target_user')}\n"
-        f"🎉 Reason: {data.get('target_reason')}\n"
-        f"🎨 Style: {data.get('target_style')}\n"
-        f"🖼  Template: {data.get('target_template')}\n"
-        f"📸 Photo: {has_photo}\n"
-        f"📅 Date: {data.get('target_date')}\n"
-        f"⏰ Time: {time_val}\n\n"
+        f"{i18n.get('summary-chat')}: {data.get('target_chat')}\n" 
+        f"{i18n.get('summary-user')}: {data.get('target_user')}\n"
+        f"{i18n.get('summary-reason')}: {data.get('target_reason')}\n"
+        f"{i18n.get('summary-style')}: {data.get('target_style')}\n"
+        f"{i18n.get('summary-template')}: {data.get('target_template')}\n"
+        f"{i18n.get('summary-photo')}: {has_photo}\n"
+        f"{i18n.get('summary-date')}: {data.get('target_date')}\n"
+        f"{i18n.get('summary-time')}: {data.get('target_time')}\n"
+        f"{i18n.get('summary-wishes')}: {desc_text}\n\n" 
         f"{confirm_q}"
     )
     
@@ -116,22 +159,31 @@ async def finalize_time_step(message: Message, state: FSMContext, i18n, time_val
         one_time_keyboard=True
     )
     
+    await message.answer(feedback)
     await message.answer(summary_text, reply_markup=keyboard)
+    
     await state.set_state(CongratFSM.confirm)
-
 
 @router.message(CongratFSM.confirm)
 async def process_confirm(message: Message, state: FSMContext, i18n):
     btn_yes_text = i18n.get("btn-confirm")
     btn_no_text = i18n.get("btn-cancel")
     
+    if is_back_button(message.text, i18n):
+        return
+
+    if message.text == btn_no_text:
+        await message.answer(i18n.get("cancelled"), reply_markup=get_main_menu(i18n))
+        await state.clear()
+        return
+
     if message.text == btn_yes_text:
         data = await state.get_data()
+        
         time_str = f"{data.get('target_date')} {data.get('target_time')}"
-
+        
         try:
-            if not message.from_user:
-                return
+            if not message.from_user: return
             
             success, result_text = await add_congratulation_task(
                 chat_id=data.get('target_chat_id'), 
@@ -139,28 +191,18 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
                 target_name=data.get('target_user'),
                 send_dt=datetime.strptime(time_str, "%Y-%m-%d %H:%M"),
                 reason=data.get('target_reason') or "",
-                style=data.get('target_style') or "душевный"  # type: ignore
+                style=data.get('target_style') or "душевный",
+                description=data.get('target_description')  
             )
             
             if success:
-                # --- ИЗМЕНЕНО: Возвращаем get_main_menu(i18n) вместо ReplyKeyboardRemove() ---
-                await message.answer(i18n.get("final_ok"), reply_markup=get_main_menu(i18n))
-                await state.clear()
+                await message.answer(i18n.get("success-created"), reply_markup=get_main_menu(i18n))
             else:
-                await message.answer(f"Ошибка БД: {result_text}") 
-            
-        except ValueError:
-            await message.answer("Error: Wrong format date/time. Need YYYY-MM-DD HH:MM")
-        except TypeError as e:
-            await message.answer(f"Ошибка кода: Функция БД не принимает стиль. {e}")
-
-    elif message.text == btn_no_text:
-        # --- ИЗМЕНЕНО: Возвращаем get_main_menu(i18n) ---
-        await message.answer(i18n.get("final_not_ok"), reply_markup=get_main_menu(i18n))
+                await message.answer(f"Database Error: {result_text}", reply_markup=get_main_menu(i18n))
+                
+        except Exception as e:
+            await message.answer(f"Error: {e}", reply_markup=get_main_menu(i18n))
+        
         await state.clear()
-
     else:
-        if is_back_button(message.text, i18n): return
-        try: await message.delete()
-        except: pass
         await message.answer(i18n.get("err-use-buttons"))

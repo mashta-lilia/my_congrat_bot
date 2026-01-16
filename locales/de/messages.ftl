@@ -94,3 +94,19 @@ notify-bot-kicked =
     ⚠️ Achtung!
     Der Bot wurde aus der Gruppe { $chat_title } entfernt.
     Ihre geplanten Glückwünsche in dieser Gruppe wurden storniert.
+step-9-description = ✍️ Haben Sie spezielle Wünsche? Schreiben Sie unten oder senden Sie «-» zum Überspringen.
+feedback-desc-skipped = 👌 Keine Wünsche hinzugefügt.
+feedback-desc-saved = 📝 Wünsche gespeichert.
+summary-wishes = 📝 Wünsche
+
+summary-chat = 💬 Chat
+summary-user = 👤 Benutzer
+summary-reason = 🎉 Anlass
+summary-style = 🎨 Stil
+summary-template = 🖼 Vorlage
+summary-photo = 📸 Foto
+summary-date = 📅 Datum
+summary-time = ⏰ Zeit
+summary-wishes = 📝 Wünsche
+
+err-text-only = ⚠️ Bitte senden Sie eine Textnachricht oder «-» zum Überspringen.
