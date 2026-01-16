@@ -1,19 +1,54 @@
 from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery, InlineKeyboardButton, ChatMemberUpdated
-from aiogram.filters import Command, StateFilter, ChatMemberUpdatedFilter, JOIN_TRANSITION
+from aiogram.filters import Command, StateFilter, ChatMemberUpdatedFilter, JOIN_TRANSITION, Filter
+from aiogram.fsm.context import FSMContext  
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from fluentogram import TranslatorHub
 
-from database.methods import get_tasks_by_user, mark_task_as_done, get_all_chats, add_chat
+from database.methods import get_tasks_by_user, mark_task_as_done, get_all_chats, add_chat, set_chat_language
 from keyboards.reply import get_main_menu
+from .utils import LocalizedText
 
 router = Router()
 
+@router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
+async def language_selection(message: Message, state: FSMContext, i18n, _translator_hub: TranslatorHub):
+    lang_code = "en"
+    if "Українська" in message.text:
+        lang_code = "ua"  
+    elif "Deutsch" in message.text:
+        lang_code = "de"
+
+    await set_chat_language(message.chat.id, lang_code)
+    
+    await state.clear()
+    await state.update_data(locale=lang_code) 
+
+    try:
+        new_i18n = _translator_hub.get_translator_by_locale(lang_code)
+    except Exception:
+        new_i18n = i18n
+
+    responses = {
+        "ua": "Мову змінено на Українську 🇺🇦",
+        "en": "Language set to English 🇺🇸",
+        "de": "Sprache auf Deutsch geändert 🇩🇪"
+    }
+    
+    text_res = responses.get(lang_code, new_i18n.get("lang-selected"))
+    if not text_res:
+         text_res = f"Language: {lang_code}"
+
+    await message.answer(
+        text_res, 
+        reply_markup=get_main_menu(new_i18n) 
+    )
+
 
 @router.message(Command("check"))
-@router.message(F.text == "📋 Перевірити")
+@router.message(LocalizedText("check")) 
 async def cmd_check_my_tasks(message: Message, i18n):
     if not message.from_user:
-        await message.answer("Error: User information not available")
         return
     
     user_id = message.from_user.id
@@ -23,25 +58,25 @@ async def cmd_check_my_tasks(message: Message, i18n):
         await message.answer(i18n.get("no_planned"))
         return
 
-    text_lines = [f"📋 **{i18n.get('list_header')}**\n"]
+    header = f"📋 <b>{i18n.get('list_header')}</b>\n" 
+    lines = [header]
     
     for i, task in enumerate(tasks, start=1):
         dt_str = task.send_datetime.strftime("%d.%m.%Y %H:%M")
         
         line = (
-            f"{i}. {task.target_name}\n"
-            f"   📅 {i18n.get('date_label')}: {dt_str}\n"
-            f"   💬 {i18n.get('reason_label')}: {task.reason}\n"
-            f"   🆔 {i18n.get('task_id')}: {task.task_id}"
+            f"<b>{i}. {task.target_name}</b>\n"
+            f"   📅 <i>{i18n.get('date_label')}:</i> {dt_str}\n"
+            f"   💬 <i>{i18n.get('reason_label')}:</i> {task.reason}\n"
+            f"   🆔 <code>{task.task_id}</code>"
         )
-        text_lines.append(line)
+        lines.append(line)
 
-    text_lines.append("\n/del")
-    await message.answer("\n\n".join(text_lines), parse_mode="HTML")
-
+    lines.append("\n/del")
+    await message.answer("\n".join(lines), parse_mode="HTML")
 
 @router.message(Command("del"))
-@router.message(F.text == "❌ Видалити")
+@router.message(LocalizedText("delete")) 
 async def cmd_delete_my_tasks(message: Message, i18n):
     if not message.from_user:
         return
@@ -56,20 +91,12 @@ async def cmd_delete_my_tasks(message: Message, i18n):
 
     for task in tasks:
         dt_str = task.send_datetime.strftime("%d.%m %H:%M")
-        btn_text = f"❌ {task.target_name} | {dt_str}"
-        
-        builder.row(InlineKeyboardButton(
-            text=btn_text, 
-            callback_data=f"del_task_{task.task_id}"
-        ))
+        btn_text = f"❌ {task.target_name[:10]}... | {dt_str}"
+        builder.row(InlineKeyboardButton(text=btn_text, callback_data=f"del_task_{task.task_id}"))
 
-    builder.row(InlineKeyboardButton(text="Cancel", callback_data="cancel_del"))
+    builder.row(InlineKeyboardButton(text=i18n.get("btn-cancel"), callback_data="cancel_del"))
     
-    await message.answer(
-        i18n.get("click_del"), 
-        reply_markup=builder.as_markup()
-    )
-
+    await message.answer(i18n.get("click_del"), reply_markup=builder.as_markup())
 
 @router.callback_query(F.data.startswith("del_task_"))
 async def process_delete(callback: CallbackQuery, i18n):
@@ -93,7 +120,6 @@ async def process_delete(callback: CallbackQuery, i18n):
             
     await callback.answer()
 
-
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
     try:
@@ -101,34 +127,37 @@ async def cmd_check_db(message: Message):
         if not chats:
             await message.answer("The database is currently empty 🤷‍♂️")
             return
-        text_lines = ["📂 Groups in database:"]
+        
+        text_lines = ["📂 <b>Groups in database:</b>"]
         for chat in chats:
-            text_lines.append(f"- {chat.title} (ID: {chat.chat_id})")
-        await message.answer("\n".join(text_lines))
+            text_lines.append(f"- {chat.title} (ID: <code>{chat.chat_id}</code>)")
+            
+        await message.answer("\n".join(text_lines), parse_mode="HTML")
     except Exception as e:
         await message.answer(f"Error reading DB: {e}")
-        print("Error reading DB:", e)
-
+        print(f"Error reading DB: {e}")
 
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
 async def on_bot_joined(event: ChatMemberUpdated):
     try:
-        await add_chat(event.chat.id, event.chat.title) # type: ignore
+        await add_chat(event.chat.id, event.chat.title or "Unknown")
     except Exception as e:
         print(f"Error saving chat: {e}")
 
     if event.bot:
-        await event.bot.send_message(
-            chat_id=event.chat.id, 
-            text="Hello it is me"
-        )
+        await event.bot.send_message(chat_id=event.chat.id, text="Hello! I am ready to work.")
 
 @router.message(StateFilter(None))
 async def reject_unknown_text_in_menu(message: Message, i18n):
+    if message.text and message.text.startswith("/"):
+        return
+
     try:
         await message.delete()
     except:
-        await message.answer(
-            i18n.get("err-use-buttons"), 
-            reply_markup=get_main_menu()
-        )
+        pass 
+    
+    await message.answer(
+        i18n.get("err-use-buttons"), 
+        reply_markup=get_main_menu(i18n) 
+    )

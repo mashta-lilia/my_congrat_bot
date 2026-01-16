@@ -2,7 +2,8 @@ import asyncio
 import logging
 import os
 from dotenv import load_dotenv
-from aiogram import Bot, Dispatcher
+from aiogram import Bot, Dispatcher, Router, F
+from aiogram.enums import ChatType
 from aiogram.fsm.storage.redis import RedisStorage
 from redis.asyncio import Redis
 
@@ -24,22 +25,36 @@ async def main():
         raise ValueError("Error: Token not found! Check the .env file")
 
     bot = Bot(token=token)
+    
     redis = Redis(host='redis', port=6379)
     storage = RedisStorage(redis=redis)
     dp = Dispatcher(storage=storage)
 
     translator_hub = create_translator_hub()
 
-    dp.message.middleware(TranslatorRunnerMiddleware())
-    dp.callback_query.middleware(TranslatorRunnerMiddleware())
+    # --- ВИПРАВЛЕННЯ 1: outer_middleware ---
+    # Це дозволяє використовувати i18n всередині фільтрів (LocalizedText)
+    dp.message.outer_middleware(TranslatorRunnerMiddleware())
+    dp.callback_query.outer_middleware(TranslatorRunnerMiddleware())
+    # ---------------------------------------
 
     dp["_translator_hub"] = translator_hub
 
-    dp.include_router(start_router) 
-    dp.include_router(admin_router)
-    dp.include_router(error_router)
+    # --- ВИПРАВЛЕННЯ 2: Структура роутерів ---
+    # Підключаємо start_router напряму
+    dp.include_router(start_router)
+
+    root_private_router = Router()
+    root_private_router.message.filter(F.chat.type == ChatType.PRIVATE)
     
-    print("Cheking DateBase...")
+    # Підключаємо адмінку всередину приватного роутера
+    root_private_router.include_router(admin_router)
+
+    dp.include_router(root_private_router)
+    dp.include_router(error_router)
+    # ----------------------------------------
+
+    print("Checking DataBase...")
     await init_db()
     
     asyncio.create_task(start_scheduler(bot))

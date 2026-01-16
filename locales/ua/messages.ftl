@@ -16,6 +16,7 @@ step-3-reason = Крок 3. Який привід? (напр., День Наро
 
 # --- STEP 4: STYLE ---
 step-4-style = Крок 4. Оберіть стиль привітання:
+step-4-custom-prompt = ✍️ Напишіть, у якому стилі ви хочете привітання:
 btn-funny = 😎 Смішний
 btn-formal = 👔 Офіційний
 btn-heartfelt = 🤗 Душевний
@@ -76,3 +77,16 @@ btn-back = ⬅️ Назад
 step-8-time = Оберіть час
 
 btn-choose-time = Обрати час
+
+check = 🟰 Перевірити
+delete = ➖ Видалити
+create = ➕ Створити
+
+feedback-photo-saved = ✅ Фото збережено
+feedback-photo-skipped = 👌 Пропущено
+
+placeholder-select-user = Оберіть людину або введіть ім'я...
+err-user-selection = Помилка вибору користувача.
+
+default-group-name = Обрана група
+cancelled = ❌ Дія скасована.

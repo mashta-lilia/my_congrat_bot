@@ -16,6 +16,7 @@ step-3-reason = Schritt 3. Was ist der Anlass? (z.B. Geburtstag)
 
 # --- STEP 4: STYLE ---
 step-4-style = Schritt 4. Wählen Sie den Stil:
+step-4-custom-prompt = ✍️ Bitte schreiben Sie, welchen Stil Sie für den Glückwunsch wünschen:
 btn-funny = 😎 Lustig
 btn-formal = 👔 Formell
 btn-heartfelt = 🤗 Herzlich
@@ -72,6 +73,19 @@ btn-choose-user = 👤 Benutzer wählen
 
 btn-back = ⬅️ Zurück
 
-step-8-time = Оберіть час
+step-8-time = Zeit wählen
 
 btn-choose-time = Zeit wählen
+
+check = 🟰 Überprüfen
+delete = ➖ Löschen
+create = ➕ Erstellen
+
+feedback-photo-saved = ✅ Foto gespeichert
+feedback-photo-skipped = 👌 Übersprungen
+
+placeholder-select-user = Wählen Sie einen Benutzer oder geben Sie einen Namen ein...
+err-user-selection = Fehler bei der Benutzerauswahl.
+
+default-group-name = Ausgewählte Gruppe
+cancelled = ❌ Action cancelled.

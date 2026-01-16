@@ -1,7 +1,5 @@
-from ast import stmt
 from datetime import datetime, timedelta
 import aiosqlite
-from requests import session
 from sqlalchemy import select, and_, update
 from database.models import async_session, Task, Chat
 
@@ -18,36 +16,12 @@ async def delete_task(session, task_id):
 
 async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason="Birthday", style="душевный"):
     async with async_session() as session:
-        '''now = datetime.now()
-        max_future = now + timedelta(days = 365 * 10)
-
-        if send_dt > max_future:
-            return False, f"Error: Date {send_dt} is too far in the future (max 10 years)."
-        
-        if send_dt < now:
-            return False, f"Error: Date {send_dt} has passed"
-        
-        start_of_day = send_dt.replace(hour=0, minute=0, second=0, microsecond=0)
-        end_of_day = send_dt.replace(hour=23, minute=59, second=59, microsecond=999999)
-
-        stmt = select(Task).where(
-            and_(
-                Task.chat_id == chat_id,
-                Task.send_datetime >= start_of_day,
-                Task.send_datetime <= end_of_day
-            )
-        )
-
-        result = await session.execute(stmt)
-        existing_task = result.scalar_one_or_none()
-        if existing_task:
-            return False, f"This day is reserved"
-        '''
-
+        # Check if chat exists in DB, if not, create it
         chat_stmt = select(Chat).where(Chat.chat_id == chat_id)
         chat_res = await session.execute(chat_stmt)
         if not chat_res.scalar_one_or_none():
             session.add(Chat(chat_id=chat_id, title="New Chat"))
+        
         new_task = Task(
             chat_id=chat_id,
             user_id=user_id,
@@ -60,7 +34,6 @@ async def add_congratulation_task(chat_id, user_id, target_name, send_dt, reason
         session.add(new_task)
         await session.commit()
         return True, f"Successful: Task for {target_name} is added at {send_dt}!"
-    
 
 async def get_pending_tasks():
     try:
@@ -89,7 +62,7 @@ async def get_pending_tasks():
             return clean_tasks
 
     except Exception as e:
-        print(f"⚠️ Ошибка при получении задач: {e}")
+        print(f"⚠️ Error getting tasks: {e}")
         return []
 
 async def mark_task_as_done(task_id: int):
@@ -105,7 +78,6 @@ async def mark_task_as_done(task_id: int):
     except Exception as e:
         print(f"Error when updating task status {task_id}: {e}")
         return False
-    
 
 async def add_chat(chat_id: int, title: str):
     async with async_session() as session:
@@ -114,7 +86,7 @@ async def add_chat(chat_id: int, title: str):
         existing_chat = result.scalar_one_or_none()
 
         if existing_chat is not None:
-            if existing_chat.title != title: # type: ignore 
+            if existing_chat.title != title:  # type: ignore
                 existing_chat.title = title # type: ignore
                 await session.commit()
         else:
@@ -126,7 +98,6 @@ async def get_all_chats():
     async with async_session() as session:
         result = await session.execute(select(Chat))
         return result.scalars().all()
-    
 
 async def get_tasks_by_user(user_id: int):
     async with async_session() as session:
@@ -140,20 +111,19 @@ async def get_tasks_by_user(user_id: int):
         result = await session.execute(stmt)
         return result.scalars().all()
 
-async def get_chat_language(chat_id: int) -> str:
+async def get_chat_language(chat_id: int):
+    # FIXED: Query 'Chat' table instead of undefined 'User'
     async with async_session() as session:
-        result = await session.execute(select(Chat).where(Chat.chat_id == chat_id))
-        chat = result.scalar_one_or_none()
+        stmt = select(Chat).where(Chat.chat_id == chat_id)
+        result = await session.execute(stmt)
+        chat_obj = result.scalar_one_or_none()
         
-        if chat and chat.language: # type: ignore
-            return chat.language # type: ignore
-        return "ru"
+        if chat_obj:
+            # We assume the column is named 'language' based on your add_user function
+            return chat_obj.language 
+        return None
 
-
-from sqlalchemy import select
-from database.models import Chat, async_session  # type: ignore
-
-async def add_user(chat_id: int, username: str = "", lang: str = "ru"):
+async def add_user(chat_id: int, username: str = "", lang: str = "en"):
     async with async_session() as session:
         result = await session.execute(select(Chat).where(Chat.chat_id == chat_id))
         user = result.scalar()
@@ -166,13 +136,12 @@ async def add_user(chat_id: int, username: str = "", lang: str = "ru"):
             )
             session.add(new_user)
             await session.commit()
-            print(f"✅ Новый пользователь зарегистрирован: {chat_id} ({lang})")
+            print(f"✅ New user registered: {chat_id} ({lang})")
             return True
         
         return False
 
 async def set_chat_language(chat_id: int, new_lang: str) -> bool: 
-
     async with async_session() as session:
         try:
             stmt = (
@@ -186,6 +155,6 @@ async def set_chat_language(chat_id: int, new_lang: str) -> bool:
             return True
             
         except Exception as e:
-            print(f"❌ Ошибка при смене языка: {e}")
+            print(f"❌ Error changing language: {e}")
             await session.rollback()
             return False
