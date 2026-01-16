@@ -18,7 +18,7 @@ def create_translator_hub():
     # 3. Загружаем немецкий (если есть)
     translator_dt = FluentTranslator(
         locale="dt",
-        translator=FluentBundle.from_files("de-DE", filenames=["locales/dt/messages.ftl"])
+        translator=FluentBundle.from_files("de-DE", filenames=["locales/de/messages.ftl"])
     )
 
     # 4. Собираем всё в Хаб. 
