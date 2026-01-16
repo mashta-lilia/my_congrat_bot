@@ -15,6 +15,21 @@ class LocalizedText(Filter):
         return message.text == i18n.get(self.key)
 
 
+from database.methods import set_user_language 
+
+@router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
+async def language_selection(message: Message, state: FSMContext, i18n):
+    lang_code = "en" 
+    if message.text == "🇺🇦 Українська":
+        lang_code = "uk"
+    elif message.text == "🇩🇪 Deutsch":
+        lang_code = "de"
+    
+    await set_user_language(message.from_user.id, lang_code)
+    await message.answer(f"Language set to {lang_code}", reply_markup=get_main_menu())
+    
+    await state.clear()
+
 @router.message(Command("check"))
 @router.message(LocalizedText("check-test")) 
 async def cmd_check_my_tasks(message: Message, i18n):
