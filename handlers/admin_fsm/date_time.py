@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 from handlers.states import CongratFSM
 from database.methods import add_congratulation_task
+from keyboards.reply import get_main_menu
 from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 
 
@@ -142,7 +143,8 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
             )
             
             if success:
-                await message.answer(i18n.get("final_ok"), reply_markup=ReplyKeyboardRemove())
+                # --- ИЗМЕНЕНО: Возвращаем get_main_menu(i18n) вместо ReplyKeyboardRemove() ---
+                await message.answer(i18n.get("final_ok"), reply_markup=get_main_menu(i18n))
                 await state.clear()
             else:
                 await message.answer(f"Ошибка БД: {result_text}") 
@@ -153,7 +155,8 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
             await message.answer(f"Ошибка кода: Функция БД не принимает стиль. {e}")
 
     elif message.text == btn_no_text:
-        await message.answer(i18n.get("final_not_ok"), reply_markup=ReplyKeyboardRemove())
+        # --- ИЗМЕНЕНО: Возвращаем get_main_menu(i18n) ---
+        await message.answer(i18n.get("final_not_ok"), reply_markup=get_main_menu(i18n))
         await state.clear()
 
     else:

@@ -216,7 +216,7 @@ async def process_user_choice_text(message: Message, state: FSMContext, i18n):
 @router.message(CongratFSM.input_reason)
 async def process_reason_input(message: Message, state: FSMContext, i18n):
     if is_back_button(message.text, i18n): 
-        
+   
         btn_select_user = KeyboardButton(
             text=i18n.get("btn-choose-user"), 
             request_users=KeyboardButtonRequestUsers(
