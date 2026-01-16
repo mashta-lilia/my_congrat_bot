@@ -24,7 +24,6 @@ async def language_selection(message: Message, state: FSMContext, i18n, _transla
     await state.clear()
     await state.update_data(locale=lang_code) 
 
-
     try:
         new_i18n = _translator_hub.get_translator_by_locale(lang_code)
     except Exception:
@@ -39,7 +38,6 @@ async def language_selection(message: Message, state: FSMContext, i18n, _transla
     text_res = responses.get(lang_code, new_i18n.get("lang-selected"))
     if not text_res:
          text_res = f"Language: {lang_code}"
-
 
     await message.answer(
         text_res, 
@@ -96,7 +94,7 @@ async def cmd_delete_my_tasks(message: Message, i18n):
         btn_text = f"❌ {task.target_name[:10]}... | {dt_str}"
         builder.row(InlineKeyboardButton(text=btn_text, callback_data=f"del_task_{task.task_id}"))
 
-    builder.row(InlineKeyboardButton(text=i18n.get("cancel", "Cancel"), callback_data="cancel_del"))
+    builder.row(InlineKeyboardButton(text=i18n.get("btn-cancel"), callback_data="cancel_del"))
     
     await message.answer(i18n.get("click_del"), reply_markup=builder.as_markup())
 
