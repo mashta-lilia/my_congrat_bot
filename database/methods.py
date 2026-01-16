@@ -16,7 +16,6 @@ async def delete_task(session, task_id):
 
 async def add_congratulation_task(chat_id, user_id, target_name, send_dt, generated_text="", template="") -> tuple[bool, str]:
     async with async_session() as session:
-        # Check if chat exists in DB, if not, create it
         chat_stmt = select(Chat).where(Chat.chat_id == chat_id)
         chat_res = await session.execute(chat_stmt)
         if not chat_res.scalar_one_or_none():
