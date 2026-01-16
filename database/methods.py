@@ -145,6 +145,25 @@ async def add_user(chat_id: int, username: str = "", lang: str = "en"):
         
         return False
 
+async def get_user_ids_from_chat_tasks(chat_id: int):
+    try:
+        async with async_session() as session:
+            stmt = (
+                select(Task.user_id)
+                .where(Task.chat_id == chat_id)
+                .distinct()
+            )
+            
+            result = await session.execute(stmt)
+            return result.scalars().all()
+
+    except SQLAlchemyError as e: # type: ignore
+        print(f"Database error: {e}")
+        return []
+    except Exception as e:
+        print(f"Unexpected error: {e}")
+        return []
+    
 async def set_chat_language(chat_id: int, new_lang: str) -> bool: 
     async with async_session() as session:
         try:
