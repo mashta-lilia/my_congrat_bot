@@ -72,6 +72,10 @@ btn-choose-user = 👤 Benutzer wählen
 
 btn-back = ⬅️ Zurück
 
-step-8-time = Оберіть час
+step-8-time = Zeit wählen
 
 btn-choose-time = Zeit wählen
+
+check = 🟰 Überprüfen
+delete = ➖ Löschen
+create = ➕ Erstellen

@@ -76,3 +76,7 @@ btn-back = ⬅️ Назад
 step-8-time = Оберіть час
 
 btn-choose-time = Обрати час
+
+check = 🟰 Перевірити
+delete = ➖ Видалити
+create = ➕ Створити

@@ -10,7 +10,7 @@ router = Router()
 
 
 @router.message(Command("check"))
-@router.message(F.text == "📋 Перевірити")
+@router.message(F.text == i18n.get("check"))
 async def cmd_check_my_tasks(message: Message, i18n):
     if not message.from_user:
         await message.answer("Error: User information not available")
@@ -41,7 +41,7 @@ async def cmd_check_my_tasks(message: Message, i18n):
 
 
 @router.message(Command("del"))
-@router.message(F.text == "❌ Видалити")
+@router.message(F.text == i18n.get("delete"))
 async def cmd_delete_my_tasks(message: Message, i18n):
     if not message.from_user:
         return
