@@ -59,7 +59,7 @@ async def language_selection(
             chat_id=callback.message.chat.id,  # type: ignore
             new_lang=selected_lang
         )
-        print(f"User existed, updated lang for {callback.message.chat.id}") # type: ignore
+        print(f"User existed, updated lang for {selected_lang}") # type: ignore
         
     await state.update_data(locale=selected_lang)
     

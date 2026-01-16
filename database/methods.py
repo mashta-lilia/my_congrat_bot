@@ -165,7 +165,7 @@ async def set_chat_language(chat_id: int, new_lang: str) -> bool:
             stmt = (
                 update(Chat)
                 .where(Chat.chat_id == chat_id)
-                .values(lang=new_lang)  
+                .values(language=new_lang)  
             )
             
             await session.execute(stmt)

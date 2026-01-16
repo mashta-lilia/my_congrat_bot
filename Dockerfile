@@ -25,7 +25,8 @@ RUN apt-get update && apt-get install -y locales && \
     sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen && \
     sed -i '/uk_UA.UTF-8/s/^# //g' /etc/locale.gen && \
     sed -i '/de_DE.UTF-8/s/^# //g' /etc/locale.gen && \
-    locale-gen
+    locale-gen && \
+    rm -rf /var/lib/apt/lists/*
 
 ENV LANG en_US.UTF-8
 ENV LANGUAGE en_US:en

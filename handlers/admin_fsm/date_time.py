@@ -12,7 +12,7 @@ from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 WEB_APP_URL = "https://mashta-lilia.github.io/time-picker/" 
 
 router = Router()
-router.message.filter(F.chat.type == "private")
+
 
 @router.callback_query(CongratFSM.choose_date, SimpleCalendarCallback.filter())
 async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCalendarCallback, state: FSMContext, i18n):

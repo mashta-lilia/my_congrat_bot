@@ -7,7 +7,7 @@ from database.methods import get_tasks_by_user, mark_task_as_done, get_all_chats
 from keyboards.reply import get_main_menu
 
 router = Router()
-router.message.filter(F.chat.type == "private")
+
 
 @router.message(Command("check"))
 @router.message(F.text == "📋 Перевірити")

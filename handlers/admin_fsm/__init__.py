@@ -6,9 +6,6 @@ from .management import router as mgmt_router
 
 admin_fsm_router = Router()
 
-admin_fsm_router.message.filter(F.chat.type == "private")
-admin_fsm_router.callback_query.filter(F.chat.type == "private")
-
 admin_fsm_router.include_router(nav_router)
 admin_fsm_router.include_router(create_router)
 admin_fsm_router.include_router(dt_router)
