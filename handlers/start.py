@@ -30,9 +30,19 @@ async def cmd_start(message: Message, i18n, state: FSMContext):
             InlineKeyboardButton(text="🇩🇪 Deutsch", callback_data="lang_de"),
         ]
     ])
-    welcome_text = i18n.get("start-hello") or "Hello! Please choose your language:"
-    await message.answer(welcome_text, reply_markup=keyboard)
+    await message.answer(i18n.get("start-hello"), reply_markup=keyboard)
 
+@router.message(SetupState.choosing_language)
+async def message_filter_during_setup(message: Message, i18n):
+    if message.text and message.text.startswith("/"):
+        return
+    
+    try:
+        await message.delete()
+        warning_text = i18n.get("err-use-buttons") or "Будь ласка, оберіть мову за допомогою кнопок!"
+        await message.answer(warning_text)
+    except Exception:
+        pass
 
 @router.callback_query(F.data.startswith("lang_"))
 async def language_selection(
@@ -45,52 +55,31 @@ async def language_selection(
     
     try:
         await callback.answer()
-    
         selected_lang = callback.data.split("_")[1] 
-
-        if selected_lang == 'uk':
-            selected_lang = 'ua'
 
         chat_id = callback.message.chat.id
         username = callback.from_user.username or "Unknown"
         
-
         try:
             await add_user(chat_id, username, selected_lang)
             await set_chat_language(chat_id, selected_lang)
-            print(f"DEBUG: DB updated to {selected_lang}")
-        except Exception as db_err:
-            print(f"ERROR DB: {db_err}")
+        except Exception as e:
+            print(f"DB Error: {e}")
 
         await state.clear()
         await state.update_data(locale=selected_lang)
 
         try:
             await callback.message.edit_reply_markup(reply_markup=None)
-        except Exception:
-            pass 
+        except:
+            pass
 
-        try:
-            new_i18n = _translator_hub.get_translator_by_locale(selected_lang)
-            print(f"DEBUG: Translator switched to {selected_lang}")
-        except Exception as e:
-            print(f"ERROR: Could not switch translator to '{selected_lang}'. Using default. Error: {e}")
-            new_i18n = i18n 
+        new_i18n = _translator_hub.get_translator_by_locale(selected_lang)
+        menu = get_main_menu(new_i18n)
 
-        text_response = f"Language selected: {selected_lang}" 
-        
-        try:
-            translated_text = new_i18n.get("lang-selected")
-            if translated_text and not translated_text.startswith("lang-selected"):
-                text_response = translated_text
-        except Exception as e:
-            print(f"Fluentogram fetch error: {e}")
-
-        try:
-            menu = get_main_menu(new_i18n)
-        except Exception as e:
-            print(f"Error creating menu: {e}")
-            menu = None 
+        text_response = new_i18n.get("lang-selected")
+        if not text_response or text_response.startswith("err-"):
+             text_response = f"Language selected: {selected_lang}"
 
         await callback.message.answer(text_response, reply_markup=menu)
 
@@ -98,12 +87,6 @@ async def language_selection(
         print("!!! CRITICAL HANDLER ERROR !!!")
         traceback.print_exc()
 
-@router.message(SetupState.choosing_language)
-async def reject_messages_until_lang_selected(message: Message, i18n):
-    if message.text and message.text.startswith("/"):
-        return
-    try:
-        await message.delete()
-        await message.answer(i18n.get("err-use-buttons") or "Please use buttons!")
-    except:
-        pass
+async def on_task_created(message: Message, i18n):
+    success_text = i18n.get("success-created") or "✅ Created!"
+    await message.answer(success_text)
