@@ -105,7 +105,7 @@ del_error = Fehler beim Löschen.
 ### --- ПОВІДОМЛЕННЯ ТА НОТИФІКАЦІЇ ---
 notify-bot-kicked = 
     ⚠️ Achtung!
-    Der Bot wurde aus der Gruppe entfernt.
-    Ihre geplanten Glückwünsche in dieser Gruppe wurden storniert.
-
+    Der Bot wurde aus der Gruppe "{$chat_title}" entfernt.
+    Ihre geplanten Grüße in dieser Gruppe wurden storniert.
+    
 success-created = ✅ Glückwunsch erfolgreich erstellt und в die Warteschlange eingereiht!

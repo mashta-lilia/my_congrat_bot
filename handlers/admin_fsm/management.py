@@ -192,3 +192,14 @@ async def on_bot_joined(event: ChatMemberUpdated):
 
     if event.bot:
         await event.bot.send_message(chat_id=event.chat.id, text="Hello! I am ready to work.")
+
+@router.message(F.text)
+async def handle_unexpected_text(message: Message, i18n):
+    if message.text.startswith("/"):
+        return
+
+    try:
+        await message.delete()
+    except:
+        pass
+    await message.answer(i18n.get("err-use-buttons"))
