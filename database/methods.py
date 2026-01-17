@@ -5,11 +5,11 @@ from database.models import async_session, Task, Chat
 
 DB_NAME = "data/bot.db"
 
-async def delete_task(session, task_id):
-    task = await session.get(Task, task_id)
+async def delete_task(async_session, task_id):
+    task = await async_session.get(Task, task_id)
     try:
-        session.delete(task)
-        await session.commit()
+        async_session.delete(task)
+        await async_session.commit()
     except Exception as e:
         await session.rollback()
         print(f"Error deleting task {task_id}: {e}")
