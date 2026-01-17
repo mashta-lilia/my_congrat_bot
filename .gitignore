@@ -4,6 +4,7 @@ venv/
 .venv
 .env
 *.db
+data/
 bot.db
 *.log
 .DS_Store

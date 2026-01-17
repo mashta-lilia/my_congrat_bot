@@ -10,7 +10,7 @@ from redis.asyncio import Redis
 from database.models import init_db
 from handlers.admin_fsm import admin_fsm_router as admin_router
 from handlers.start import router as start_router 
-from writer import init_log_file, save
+from services.logger import init_log_file, save
 
 from utils.error_handler import router as error_router
 from services.scheduler import start_scheduler

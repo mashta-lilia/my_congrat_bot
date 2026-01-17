@@ -1,6 +1,6 @@
 import asyncio
 from aiogram import Bot
-from database.methods import get_pending_tasks, mark_task_as_done, get_chat_language
+from database.methods import get_pending_tasks, delete_task, get_chat_language
 
 async def start_scheduler(bot: Bot):
     while True:

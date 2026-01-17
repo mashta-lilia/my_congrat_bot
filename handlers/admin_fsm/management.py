@@ -9,7 +9,6 @@ from fluentogram import TranslatorHub
 
 from database.methods import (
     get_tasks_by_user, 
-    mark_task_as_done, 
     get_all_chats, 
     add_chat, 
     set_chat_language, 
