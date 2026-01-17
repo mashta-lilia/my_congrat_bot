@@ -9,6 +9,7 @@ from database.methods import add_congratulation_task
 from keyboards.reply import get_main_menu
 from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 
+from services.ai_text import get_congratulation 
 
 WEB_APP_URL = "https://mashta-lilia.github.io/time-picker/" 
 
@@ -170,7 +171,7 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
     btn_no_text = i18n.get("btn-cancel")
     
     if is_back_button(message.text, i18n):
-        return
+        return 
 
     if message.text == btn_no_text:
         await message.answer(i18n.get("cancelled"), reply_markup=get_main_menu(i18n))
@@ -178,10 +179,97 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
         return
 
     if message.text == btn_yes_text:
+        wait_msg = await message.answer(i18n.get("wait-ai-generating"))
+        
+        data = await state.get_data()
+
+        name = data.get('target_user', 'Friend')
+        reason = data.get('target_reason', 'Holiday')
+        description = data.get('target_description') or "" 
+        lang = data.get('locale', 'en')
+
+        ai_text = await get_congratulation(
+            name=name, 
+            reason=reason, 
+            description=description, 
+            language=lang
+        )
+
+        try:
+            await wait_msg.delete()
+        except:
+            pass
+
+        await state.update_data(final_generated_text=ai_text)
+
+        btn_approve = KeyboardButton(text=i18n.get("btn-approve"))
+        btn_regen = KeyboardButton(text=i18n.get("btn-regenerate"))
+        btn_back = KeyboardButton(text=i18n.get("btn-back"))
+
+        keyboard = ReplyKeyboardMarkup(
+            keyboard=[
+                [btn_approve],
+                [btn_regen],
+                [btn_back]
+            ],
+            resize_keyboard=True
+        )
+        await message.answer(
+            i18n.get("ai-result-header", text=ai_text), 
+            reply_markup=keyboard,
+            parse_mode="HTML"
+        )
+        
+        await state.set_state(CongratFSM.wait_for_ai_approval)
+    else:
+        await message.answer(i18n.get("err-use-buttons"))
+
+
+@router.message(CongratFSM.wait_for_ai_approval)
+async def process_ai_decision(message: Message, state: FSMContext, i18n):
+    text = message.text
+    btn_approve = i18n.get("btn-approve")
+    btn_regen = i18n.get("btn-regenerate")
+    
+    if is_back_button(text, i18n):
+        await state.set_state(CongratFSM.confirm)
+        
+        btn_yes = KeyboardButton(text=i18n.get("btn-confirm"))
+        btn_no = KeyboardButton(text=i18n.get("btn-cancel"))
+        kb = ReplyKeyboardMarkup(keyboard=[[btn_yes, btn_no]], resize_keyboard=True)
+        
+        await message.answer(i18n.get("confirm-back-label"), reply_markup=kb)
+        return
+
+    if text == btn_regen:
+        wait_msg = await message.answer(i18n.get("wait-ai-regenerating"))
         data = await state.get_data()
         
-        time_str = f"{data.get('target_date')} {data.get('target_time')}"
+        ai_text = await get_congratulation(
+            name=data.get('target_user'), 
+            reason=data.get('target_reason'), 
+            description=data.get('target_description') or "", 
+            language=data.get('locale', 'en')
+        )
         
+        try: 
+            await wait_msg.delete() 
+        except: 
+            pass
+
+        await state.update_data(final_generated_text=ai_text)
+        
+        await message.answer(
+            i18n.get("ai-new-result", text=ai_text), 
+            parse_mode="HTML"
+        )
+        return
+
+    if text == btn_approve:
+        data = await state.get_data()
+        time_str = f"{data.get('target_date')} {data.get('target_time')}"
+        final_text = data.get('final_generated_text')
+
         try:
             if not message.from_user: return
             
@@ -190,9 +278,10 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
                 user_id=message.from_user.id,
                 target_name=data.get('target_user'),
                 send_dt=datetime.strptime(time_str, "%Y-%m-%d %H:%M"),
-                reason=data.get('target_reason') or "",
-                style=data.get('target_style') or "душевный",
-                description=data.get('target_description')  
+                reason=data.get('target_reason'),
+                style=data.get('target_style'),
+                description=data.get('target_description'),
+                generated_text=final_text 
             )
             
             if success:
