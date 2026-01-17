@@ -278,9 +278,6 @@ async def process_ai_decision(message: Message, state: FSMContext, i18n):
                 user_id=message.from_user.id,
                 target_name=data.get('target_user'),
                 send_dt=datetime.strptime(time_str, "%Y-%m-%d %H:%M"),
-                reason=data.get('target_reason'),
-                style=data.get('target_style'),
-                description=data.get('target_description'),
                 generated_text=final_text 
             )
             

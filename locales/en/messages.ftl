@@ -107,3 +107,5 @@ notify-bot-kicked =
     ⚠️ Attention!
     The bot was removed from the group.
     Your scheduled congratulations in this group have been cancelled.
+
+success-created = ✅ Greeting successfully created and added to the queue!

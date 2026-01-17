@@ -107,3 +107,5 @@ notify-bot-kicked =
     ⚠️ Achtung!
     Der Bot wurde aus der Gruppe entfernt.
     Ihre geplanten Glückwünsche in dieser Gruppe wurden storniert.
+
+success-created = ✅ Glückwunsch erfolgreich erstellt und в die Warteschlange eingereiht!
