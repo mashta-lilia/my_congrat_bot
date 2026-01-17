@@ -49,7 +49,7 @@ async def on_bot_removed_from_group(
             text = i18n.get("notify-bot-kicked", chat_title=chat_title)
             
             if not text:
-                text = (f"⚠️ Bot was removed from group <b>{chat_title}</b>.\n"
+                text = (f"⚠️ Bot was removed from group {chat_title}.\n"
                         "Tasks cancelled.")
 
             await bot.send_message(chat_id=user_id, text=text)
@@ -103,17 +103,16 @@ async def cmd_check_my_tasks(message: Message, i18n):
         await message.answer(i18n.get("no_planned"))
         return
 
-    header = f"📋 <b>{i18n.get('list_header')}</b>\n" 
+    header = f"📋 {i18n.get('list_header')}\n" 
     lines = [header]
     
     for i, task in enumerate(tasks, start=1):
         dt_str = task.send_datetime.strftime("%d.%m.%Y %H:%M")
         
         line = (
-            f"<b>{i}. {task.target_name}</b>\n"
-            f"   📅 <i>{i18n.get('date_label')}:</i> {dt_str}\n"
-            f"   💬 <i>{i18n.get('reason_label')}:</i> {task.reason}\n"
-            f"   🆔 <code>{task.task_id}</code>"
+            f"{i}. {task.target_name}\n"
+            f"   📅 {i18n.get('date_label')}:{dt_str}\n"
+            f"   🆔 {task.task_id}"
         )
         lines.append(line)
 
@@ -174,9 +173,9 @@ async def cmd_check_db(message: Message):
             await message.answer("The database is currently empty 🤷‍♂️")
             return
         
-        text_lines = ["📂 <b>Groups in database:</b>"]
+        text_lines = ["📂 Groups in database:"]
         for chat in chats:
-            text_lines.append(f"- {chat.title} (ID: <code>{chat.chat_id}</code>)")
+            text_lines.append(f"- {chat.title} (ID: {chat.chat_id})")
             
         await message.answer("\n".join(text_lines), parse_mode="HTML")
     except Exception as e:
@@ -193,5 +192,3 @@ async def on_bot_joined(event: ChatMemberUpdated):
 
     if event.bot:
         await event.bot.send_message(chat_id=event.chat.id, text="Hello! I am ready to work.")
-
-

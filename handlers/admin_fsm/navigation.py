@@ -109,7 +109,7 @@ async def process_back_step(message: Message, state: FSMContext, i18n):
         short_lang = data.get("locale", "en")
         
         full_url = f"{WEB_APP_URL}?lang={short_lang}"
-        btn_clock_text = "⏰ " + (i18n.get("btn-choose-time") or "Set Time")
+        btn_clock_text = i18n.get("btn-choose-time") or "Set Time"
         
         keyboard = ReplyKeyboardMarkup(
             keyboard=[
