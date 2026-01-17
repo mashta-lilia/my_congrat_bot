@@ -1,6 +1,6 @@
 ### --- ЗАГАЛЬНІ ТА ГОЛОВНЕ МЕНЮ ---
 start-hello = Hallo! Bitte wählen Sie Ihre Sprache.
-lang-selected = ✅ Super! Deutsch ausgewählt.{"\n"}Jetzt können Sie die Menü-Tasten unten nutzen, um Ihre Grüße zu verwalten 👇
+lang-selected = ✅ Super! Deutsch ausgewählt. Jetzt können Sie die Menü-Tasten unten nutzen, um Ihre Grüße zu verwalten 👇
 
 # Кнопки головного меню
 check = 🟰 Überprüfen
@@ -9,7 +9,7 @@ create = ➕ Erstellen
 btn-back = ⬅️ Zurück
 btn-cancel = ❌ Abbrechen
 cancelled = ❌ Aktion abgebrochen.
-err-use-buttons = ⚠️ Bitte benutzen Sie die Menüschaltflächen.
+err-use-buttons = ⚠️ Bitte benutzen Sie die Menüschaltflächen und geben Sie keinen Text manuell ein.
 
 ### --- КРОК 1: ВИБІР ЧАТУ ---
 step-1-choose = Schritt 1. Wählen Sie einen Chat aus der Liste unten:
@@ -43,17 +43,17 @@ btn-space = 🚀 Weltraum
 btn-neutral = 🌌 Neutral
 
 ### --- КРОК 6: ФОТО ---
-step-6-photo = Schritt 6. Senden Sie ein Foto der Person 📸{"\n"}Oder schreiben Sie 'nein' zum Überspringen.
+step-6-photo = Schritt 6. Senden Sie ein Foto der Person 📸 Oder schreiben Sie 'nein' zum Überspringen.
 feedback-photo-saved = ✅ Foto gespeichert.
 feedback-photo-skipped = 👌 Foto übersprungen.
-err-photo = ⚠️ Ich erwarte entweder ein Foto oder den Text 'nein'.
+err-photo = ⚠️ Ich erwarte entweder ein Foto oder das Wort 'nein'.
 
 ### --- КРОК 7-8: ДАТА ТА ЧАС ---
 step-7-date = Schritt 7. Wählen Sie ein Datum aus dem Kalender:
 err-date-past = ⛔️ Sie können kein Datum in der Vergangenheit wählen!
 err-date-future = ⛔️ Die Planung ist auf 1 Jahr begrenzt.
 
-step-8-time = ✅ Datum ausgewählt: { $date }.{"\n"}Wählen Sie nun die Uhrzeit:
+step-8-time = ✅ Datum ausgewählt. Wählen Sie nun die Uhrzeit:
 btn-choose-time = ⏰ Zeit wählen
 
 ### --- КРОК 9: ДОДАТКОВІ ПОБАЖАННЯ ---
@@ -83,14 +83,14 @@ final_not_ok = ❌ Abgebrochen. Geben Sie /create ein, um von vorn zu beginnen.
 wait-ai-generating = ⏳ KI generiert den Glückwunsch... Das dauert ein paar Sekunden.
 wait-ai-regenerating = 🔄 Schreibe neu...
 
-ai-result-header = ✨ Hier ist das Ergebnis:{"\n\n"}{ $text }{"\n\n"}Was machen wir als nächstes?
-ai-new-result = ✨ Neuer Entwurf:{"\n\n"}{ $text }
+ai-result-header = ✨ Hier ist das Ergebnis: Was machen wir als nächstes?
+ai-new-result = ✨ Neuer Entwurf:
 
 btn-approve = ✅ Absenden
 btn-regenerate = 🔄 Neu generieren
 confirm-back-label = Zurückgekehrt. Ist alles korrekt?
 
-### --- УПРАВЛІННЯ ЗАВДАННЯМИ ---
+### --- УПРАВЛІННЯ ЗАВДАННЯМИ (CHECK/DELETE) ---
 no_planned = Sie haben keine geplanten Grüße.
 list_header = Ihre geplanten Grüße:
 date_label = Datum
@@ -102,8 +102,8 @@ click_del = Klicken Sie auf eine Aufgabe, um sie zu löschen:
 deleted_ok = ✅ Aufgabe gelöscht!
 del_error = Fehler beim Löschen.
 
-### --- NOTIFICATIONS ---
+### --- ПОВІДОМЛЕННЯ ТА НОТИФІКАЦІЇ ---
 notify-bot-kicked = 
     ⚠️ Achtung!
-    Der Bot wurde aus der Gruppe { $chat_title } entfernt.
+    Der Bot wurde aus der Gruppe entfernt.
     Ihre geplanten Glückwünsche in dieser Gruppe wurden storniert.

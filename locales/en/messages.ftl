@@ -1,6 +1,6 @@
 ### --- START & MAIN MENU ---
 start-hello = Hello! Please choose your language.
-lang-selected = ✅ Great! English is selected.{"\n"}Now you can use the menu buttons below to manage your greetings 👇
+lang-selected = ✅ Great! English is selected. Now you can use the menu buttons below to manage your greetings 👇
 
 # Main Menu Buttons
 check = 🟰 Check
@@ -40,10 +40,10 @@ step-5-template = Step 5. Choose the card template:
 btn-balloons = 🎈 Balloons
 btn-cake = 🎂 Cake
 btn-space = 🚀 Space
-btn-neutral = 🌌 Neutral
+btn-neutral = 12 Neutral
 
 ### --- STEP 6: PHOTO ---
-step-6-photo = Step 6. Send a photo of the person (as an image) 📸{"\n"}Or type 'no' to skip.
+step-6-photo = Step 6. Send a photo of the person (as an image) 📸 Or type 'no' to skip.
 feedback-photo-saved = ✅ Photo saved.
 feedback-photo-skipped = 👌 Photo skipped.
 err-photo = ⚠️ I expect either a photo or the text 'no'.
@@ -53,7 +53,7 @@ step-7-date = Step 7. Choose a date from the calendar:
 err-date-past = ⛔️ You cannot select a date in the past! Try again.
 err-date-future = ⛔️ Planning is limited to 1 year ahead.
 
-step-8-time = ✅ Date selected: { $date }.{"\n"}Now select the time:
+step-8-time = ✅ Date selected. Now select the time:
 btn-choose-time = ⏰ Select Time
 
 ### --- STEP 9: SPECIFIC WISHES ---
@@ -83,8 +83,8 @@ final_not_ok = ❌ Cancelled. Type /create to start over.
 wait-ai-generating = ⏳ AI is generating the congratulation... This will take a few seconds.
 wait-ai-regenerating = 🔄 Rewriting...
 
-ai-result-header = ✨ Here is the result:{"\n\n"}{ $text }{"\n\n"}What should we do next?
-ai-new-result = ✨ New draft:{"\n\n"}{ $text }
+ai-result-header = ✨ Here is the result: What should we do next?
+ai-new-result = ✨ New draft:
 
 btn-approve = ✅ Approve & Send
 btn-regenerate = 🔄 Regenerate
@@ -105,5 +105,5 @@ del_error = Error while deleting.
 ### --- NOTIFICATIONS ---
 notify-bot-kicked = 
     ⚠️ Attention!
-    The bot was removed from the group { $chat_title }.
+    The bot was removed from the group.
     Your scheduled congratulations in this group have been cancelled.
