@@ -333,7 +333,7 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
         calendar = SimpleCalendar(locale=system_locale, show_alerts=True)
         markup = await calendar.start_calendar()
     except Exception as e:
-        print(f"Locale error: {e}, using default")
+        save(f"Locale error: {e}, using default")
         calendar = SimpleCalendar(locale="en_US.UTF-8", show_alerts=True)
         markup = await calendar.start_calendar()
     

@@ -10,11 +10,15 @@ from redis.asyncio import Redis
 from database.models import init_db
 from handlers.admin_fsm import admin_fsm_router as admin_router
 from handlers.start import router as start_router 
+from writer import init_log_file, save
 
 from utils.error_handler import router as error_router
 from services.scheduler import start_scheduler
 from utils.i18n import create_translator_hub
 from middlewares.i18n import TranslatorRunnerMiddleware
+
+
+
 
 async def main():
     load_dotenv()
@@ -54,13 +58,13 @@ async def main():
     dp.include_router(error_router)
     # ----------------------------------------
 
-    print("Checking DataBase...")
+    save("Checking DataBase...")
     await init_db()
-    
+    init_log_file()
     asyncio.create_task(start_scheduler(bot))
-    print("Scheduler is started...")
+    save("Scheduler is started...")
 
-    print("Language support is started!")
+    save("Language support is started!")
     
     await bot.delete_webhook(drop_pending_updates=True) 
     
@@ -70,4 +74,4 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print(f"Bot stopped by KeyboardInterrupt")
+        save(f"Bot stopped by KeyboardInterrupt")

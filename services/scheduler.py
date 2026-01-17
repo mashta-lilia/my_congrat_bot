@@ -10,8 +10,8 @@ async def start_scheduler(bot: Bot):
             text_to_send = task['generated_text']
             try:
                 await bot.send_message(chat_id, text_to_send)
-                await mark_task_as_done(task['task_id'])
+                await delete_task(task['task_id'])
             except Exception as e:
-                print(f"Failed to send message to {chat_id}: {e}")
+                save(f"Failed to send message to {chat_id}: {e}")
 
         await asyncio.sleep(60)  

@@ -5,14 +5,20 @@ from database.models import async_session, Task, Chat
 
 DB_NAME = "data/bot.db"
 
-async def delete_task(session, task_id):
-    task = await session.get(Task, task_id)
+async def delete_task(task_id):
     try:
-        session.delete(task)
-        await session.commit()
+        async with async_session() as session:
+            task_to_delete = await session.get(Task, task_id)
+            if task_to_delete:
+                await session.delete(task_to_delete)
+            
+            await session.commit() 
+            save(f"✅ Task {task_id} deleted.")
+            return True
+            
     except Exception as e:
-        await session.rollback()
-        print(f"Error deleting task {task_id}: {e}")
+        save(f"❌ Error when deleting task {task_id}: {e}")
+        return False
 
 async def add_congratulation_task(chat_id, user_id, target_name, send_dt, generated_text="", template="") -> tuple[bool, str]:
     async with async_session() as session:
@@ -56,22 +62,8 @@ async def get_pending_tasks():
             return clean_tasks
 
     except Exception as e:
-        print(f"⚠️ Error getting tasks: {e}")
+        save(f"⚠️ Error getting tasks: {e}")
         return []
-
-async def mark_task_as_done(task_id: int):
-    try:
-        async with aiosqlite.connect(DB_NAME) as db:
-            await db.execute(
-                "UPDATE tasks SET status = 'done' WHERE task_id = ?", 
-                (task_id,)
-            )
-            await delete_task(async_session, task_id)
-            await db.commit()
-            return True
-    except Exception as e:
-        print(f"Error when updating task status {task_id}: {e}")
-        return False
 
 async def add_chat(chat_id: int, title: str):
     async with async_session() as session:
@@ -114,11 +106,11 @@ async def get_chat_language(chat_id: int):
             return chat_obj.language if chat_obj else None
 
     except SQLAlchemyError as e: # type: ignore
-        print(f"Database error in get_chat_language: {e}")
+        save(f"Database error in get_chat_language: {e}")
         return None
         
     except Exception as e:
-        print(f"Unexpected error in get_chat_language: {e}")
+        save(f"Unexpected error in get_chat_language: {e}")
         return None
 
 async def add_user(chat_id: int, username: str = "", lang: str = "en"):
@@ -134,7 +126,7 @@ async def add_user(chat_id: int, username: str = "", lang: str = "en"):
             )
             session.add(new_user)
             await session.commit()
-            print(f"✅ New user registered: {chat_id} ({lang})")
+            save(f"✅ New user registered: {chat_id} ({lang})")
             return True
         
         return False
@@ -152,10 +144,10 @@ async def get_user_ids_from_chat_tasks(chat_id: int):
             return result.scalars().all()
 
     except SQLAlchemyError as e: # type: ignore
-        print(f"Database error: {e}")
+        save(f"Database error: {e}")
         return []
     except Exception as e:
-        print(f"Unexpected error: {e}")
+        save(f"Unexpected error: {e}")
         return []
     
 async def set_chat_language(chat_id: int, new_lang: str) -> bool: 
@@ -172,6 +164,6 @@ async def set_chat_language(chat_id: int, new_lang: str) -> bool:
             return True
             
         except Exception as e:
-            print(f"❌ Error changing language: {e}")
+            save(f"❌ Error changing language: {e}")
             await session.rollback()
             return False

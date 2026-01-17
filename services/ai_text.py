@@ -28,7 +28,6 @@ async def get_congratulation(name: str, reason: str = "", description: str = "",
     f"2. Use smileys.\n"
     f"3. OUTPUT MUST BE ONLY IN '{language}'. Do not include any other language.\n\n"
     )
-    print(f"🤖 Генерирую поздравление in {language}...")
     
     try:
         response = await model.generate_content_async(prompt)

@@ -43,7 +43,7 @@ class TranslatorRunnerMiddleware(BaseMiddleware):
                         if state:
                             await state.update_data(locale=user_lang)
                 except Exception as e:
-                    print(f"Middleware DB Error: {e}")
+                    save(f"Middleware DB Error: {e}")
 
         # 3. Если нигде не нашли — ставим английский по умолчанию
         if not user_lang:

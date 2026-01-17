@@ -13,7 +13,7 @@ try:
     from keyboards.reply import get_main_menu
     from database.methods import add_user, set_chat_language
 except ImportError as e:
-    print(f"CRITICAL IMPORT ERROR: {e}")
+    save(f"CRITICAL IMPORT ERROR: {e}")
 
 router = Router()
 
@@ -44,7 +44,7 @@ async def language_selection(
     i18n, 
     _translator_hub: TranslatorHub
 ):
-    print(f"DEBUG: Button clicked! Data: {callback.data}")
+    save(f"DEBUG: Button clicked! Data: {callback.data}")
     
     try:
         await callback.answer()
@@ -58,7 +58,7 @@ async def language_selection(
         
         # If 'uk' is selected but hub has 'ua', swap it.
         if selected_lang == 'uk' and 'uk' not in available_locales and 'ua' in available_locales:
-            print("DEBUG: Swapping 'uk' to 'ua' to match locales folder")
+            save("DEBUG: Swapping 'uk' to 'ua' to match locales folder")
             selected_lang = 'ua'
 
         # 2. Save to DB
@@ -69,9 +69,10 @@ async def language_selection(
             # We save the exact code to DB. 
             await add_user(chat_id, username, selected_lang)
             await set_chat_language(chat_id, selected_lang)
-            print(f"DEBUG: DB updated to {selected_lang}")
+            save(f"DEBUG: DB updated to {selected_lang}")
         except Exception as db_err:
-            print(f"ERROR DB: {db_err}")
+            save(f"ERROR DB: {db_err}")
+
 
         # 3. Reset state
         await state.clear()
@@ -86,10 +87,10 @@ async def language_selection(
         # 5. Get new translator
         try:
             new_i18n = _translator_hub.get_translator_by_locale(selected_lang)
-            print(f"DEBUG: Translator switched to {selected_lang}")
+            save(f"DEBUG: Translator switched to {selected_lang}")
         except Exception as e:
-            print(f"ERROR: Could not switch translator to '{selected_lang}'. Error: {e}")
-            print(f"Available locales in hub seem to be: {available_locales}")
+            save(f"ERROR: Could not switch translator to '{selected_lang}'. Error: {e}")
+            save(f"Available locales in hub seem to be: {available_locales}")
             new_i18n = i18n # Fallback only if real error
 
         # 6. Get Main Menu
@@ -98,7 +99,7 @@ async def language_selection(
         except TypeError:
             menu = get_main_menu()
         except Exception as e:
-            print(f"Error creating menu: {e}")
+            save(f"Error creating menu: {e}")
             menu = None 
 
         # 7. Send response
@@ -110,8 +111,8 @@ async def language_selection(
         await callback.message.answer(text_response, reply_markup=menu)
 
     except Exception:
-        print("!!! CRITICAL HANDLER ERROR !!!")
-        traceback.print_exc()
+        save("!!! CRITICAL HANDLER ERROR !!!")
+        traceback.save_exc()
 
 # Этот хендлер ловит текст ТОЛЬКО если мы в процессе выбора
 @router.message(SetupState.choosing_language)

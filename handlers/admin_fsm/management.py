@@ -35,7 +35,7 @@ async def on_bot_removed_from_group(
     if not user_ids:
         return
 
-    print(f"Bot removed from {chat_title}. Notifying {len(user_ids)} users...")
+    save(f"Bot removed from {chat_title}. Notifying {len(user_ids)} users...")
 
     for user_id in user_ids:
         try:
@@ -55,7 +55,7 @@ async def on_bot_removed_from_group(
             await bot.send_message(chat_id=user_id, text=text)
             
         except Exception as e:
-            print(f"Failed to notify user {user_id}: {e}")
+            save(f"Failed to notify user {user_id}: {e}")
 
 @router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
 async def language_selection(message: Message, state: FSMContext, i18n, _translator_hub: TranslatorHub):
@@ -181,7 +181,7 @@ async def cmd_check_db(message: Message):
         await message.answer("\n".join(text_lines), parse_mode="HTML")
     except Exception as e:
         await message.answer(f"Error reading DB: {e}")
-        print(f"Error reading DB: {e}")
+        save(f"Error reading DB: {e}")
 
 
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
@@ -189,7 +189,7 @@ async def on_bot_joined(event: ChatMemberUpdated):
     try:
         await add_chat(event.chat.id, event.chat.title or "Unknown")
     except Exception as e:
-        print(f"Error saving chat: {e}")
+        save(f"Error saving chat: {e}")
 
     if event.bot:
         await event.bot.send_message(chat_id=event.chat.id, text="Hello! I am ready to work.")
