@@ -26,7 +26,7 @@ async def add_congratulation_task(chat_id, user_id, target_name, send_dt, genera
             user_id=user_id,
             target_name=target_name,
             send_datetime=send_dt,
-            genereted_text=generated_text,
+            generated_text=generated_text,
             template_path=template,
             status="pending"
         )
