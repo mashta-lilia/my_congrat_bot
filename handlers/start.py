@@ -8,7 +8,6 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.enums import ChatType
 from fluentogram import TranslatorHub
 
-# Защита от ошибок импорта
 try:
     from keyboards.reply import get_main_menu
     from database.methods import add_user, set_chat_language
@@ -22,7 +21,6 @@ class SetupState(StatesGroup):
 
 @router.message(Command("start"), F.chat.type == ChatType.PRIVATE)
 async def cmd_start(message: Message, i18n, state: FSMContext):
-    # Устанавливаем состояние, но оно теперь не обязательно для работы кнопок
     await state.set_state(SetupState.choosing_language) 
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
@@ -35,7 +33,6 @@ async def cmd_start(message: Message, i18n, state: FSMContext):
     await message.answer(i18n.get("start-hello"), reply_markup=keyboard)
 
 
-# start.py
 
 @router.callback_query(F.data.startswith("lang_"))
 async def language_selection(
@@ -48,8 +45,10 @@ async def language_selection(
     
     try:
         await callback.answer()
-        
+    
         selected_lang = callback.data.split("_")[1] 
+
+
         available_locales = _translator_hub.locales_map.keys() if hasattr(_translator_hub, 'locales_map') else []
         
         if selected_lang == 'uk' and 'uk' not in available_locales and 'ua' in available_locales:
@@ -80,7 +79,7 @@ async def language_selection(
         except Exception as e:
             print(f"ERROR: Could not switch translator to '{selected_lang}'. Error: {e}")
             print(f"Available locales in hub seem to be: {available_locales}")
-            new_i18n = i18n
+            new_i18n = i18n 
 
         try:
             menu = get_main_menu(new_i18n)
@@ -90,11 +89,6 @@ async def language_selection(
             print(f"Error creating menu: {e}")
             menu = None 
 
-        try:
-            text_response = new_i18n.get("lang-selected")
-        except Exception as e:
-            print(f"Fluentogram error: {e}")
-            text_response = f"Language {selected_lang} selected!"
 
         if not text_response or text_response.startswith("err-"):
             text_response = f"Language selected: {selected_lang}"
