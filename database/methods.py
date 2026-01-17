@@ -50,7 +50,7 @@ async def get_pending_tasks():
             for t in tasks_objects:
                 clean_tasks.append({
                     'chat_id': t.chat_id,
-                    'generated_text': t.genereted_text,
+                    'generated_text': t.generated_text,
                 })
             
             return clean_tasks
