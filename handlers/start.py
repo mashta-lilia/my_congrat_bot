@@ -30,8 +30,8 @@ async def cmd_start(message: Message, i18n, state: FSMContext):
             InlineKeyboardButton(text="🇩🇪 Deutsch", callback_data="lang_de"),
         ]
     ])
-    await message.answer(i18n.get("start-hello"), reply_markup=keyboard)
-
+    welcome_text = i18n.get("start-hello") or "Hello! Please choose your language:"
+    await message.answer(welcome_text, reply_markup=keyboard)
 
 
 @router.callback_query(F.data.startswith("lang_"))
@@ -48,16 +48,13 @@ async def language_selection(
     
         selected_lang = callback.data.split("_")[1] 
 
-
-        available_locales = _translator_hub.locales_map.keys() if hasattr(_translator_hub, 'locales_map') else []
-        
-        if selected_lang == 'uk' and 'uk' not in available_locales and 'ua' in available_locales:
-            print("DEBUG: Swapping 'uk' to 'ua' to match locales folder")
+        if selected_lang == 'uk':
             selected_lang = 'ua'
 
         chat_id = callback.message.chat.id
         username = callback.from_user.username or "Unknown"
         
+
         try:
             await add_user(chat_id, username, selected_lang)
             await set_chat_language(chat_id, selected_lang)
@@ -77,21 +74,23 @@ async def language_selection(
             new_i18n = _translator_hub.get_translator_by_locale(selected_lang)
             print(f"DEBUG: Translator switched to {selected_lang}")
         except Exception as e:
-            print(f"ERROR: Could not switch translator to '{selected_lang}'. Error: {e}")
-            print(f"Available locales in hub seem to be: {available_locales}")
+            print(f"ERROR: Could not switch translator to '{selected_lang}'. Using default. Error: {e}")
             new_i18n = i18n 
+
+        text_response = f"Language selected: {selected_lang}" 
+        
+        try:
+            translated_text = new_i18n.get("lang-selected")
+            if translated_text and not translated_text.startswith("lang-selected"):
+                text_response = translated_text
+        except Exception as e:
+            print(f"Fluentogram fetch error: {e}")
 
         try:
             menu = get_main_menu(new_i18n)
-        except TypeError:
-            menu = get_main_menu()
         except Exception as e:
             print(f"Error creating menu: {e}")
             menu = None 
-
-
-        if not text_response or text_response.startswith("err-"):
-            text_response = f"Language selected: {selected_lang}"
 
         await callback.message.answer(text_response, reply_markup=menu)
 
@@ -105,6 +104,6 @@ async def reject_messages_until_lang_selected(message: Message, i18n):
         return
     try:
         await message.delete()
-        await message.answer(i18n.get("err-use-buttons"))
+        await message.answer(i18n.get("err-use-buttons") or "Please use buttons!")
     except:
         pass
