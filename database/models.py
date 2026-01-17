@@ -20,7 +20,7 @@ class Task(Base):
     target_name = Column(String)
     template_path = Column(String)
     send_datetime = Column(DateTime)
-    genereted_text = Column(Text)
+    generated_text = Column(Text)
     status = Column(String, default="pending")
     __table_args__ = (
         UniqueConstraint('chat_id', 'send_datetime', name = 'unique_chat_date'), )
