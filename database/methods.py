@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import aiosqlite
 from sqlalchemy import select, and_, update
 from database.models import async_session, Task, Chat
+from services.logger import save
 
 DB_NAME = "data/bot.db"
 

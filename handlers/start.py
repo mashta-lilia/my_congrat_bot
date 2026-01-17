@@ -7,6 +7,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.enums import ChatType
 from fluentogram import TranslatorHub
+from services.logger import save
 
 try:
     from keyboards.reply import get_main_menu

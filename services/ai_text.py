@@ -1,22 +1,14 @@
 import os
-import google.generativeai as genai
+from google import genai
+from services.logger import save
 import logging
+from google.genai import types
+
+client = genai.Client(api_key=os.getenv("GOOGLE_API_KEY"))
 
 
-API_KEY = os.getenv("GEMINI_API_KEY")
-
-
-if API_KEY:
-    genai.configure(api_key=API_KEY) # type: ignore
-    model = genai.GenerativeModel('gemini-2.5-flash') # type: ignore
-else:
-    model = None
-    logging.warning("⚠️ GEMINI_API_KEY не найден! Генерация работать не будет.")
 
 async def get_congratulation(name: str, reason: str = "", description: str = "", language: str = "") -> str:
-    if not model:
-        return "Ошибка: Нет ключа API."
-
     prompt = (
     f"TASK: Write a message in language code '{language}'.\n"
     f"CONTEXT (translate and adapt to {language}):\n"
@@ -28,10 +20,40 @@ async def get_congratulation(name: str, reason: str = "", description: str = "",
     f"2. Use smileys.\n"
     f"3. OUTPUT MUST BE ONLY IN '{language}'. Do not include any other language.\n\n"
     )
-    
     try:
-        response = await model.generate_content_async(prompt)
-        return response.text
+        config = types.GenerateContentConfig(
+            safety_settings=[
+                types.SafetySetting(
+                    category="HARM_CATEGORY_HATE_SPEECH",
+                    threshold="BLOCK_NONE"
+                ),
+                types.SafetySetting(
+                    category="HARM_CATEGORY_DANGEROUS_CONTENT",
+                    threshold="BLOCK_NONE"
+                ),
+                types.SafetySetting(
+                    category="HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                    threshold="BLOCK_NONE"
+                ),
+                types.SafetySetting(
+                    category="HARM_CATEGORY_HARASSMENT",
+                    threshold="BLOCK_NONE"
+                ),
+            ]
+        )
+
+        response = await client.aio.models.generate_content(
+            model='gemini-2.5-flash-lite', 
+            contents=prompt,
+            config=config,
+        )
+        
+        if not response.text:
+            save("Пустой ответ! Причина: {response.candidates[0].finish_reason}")
+            return "Не удалось сгенерировать текст (фильтры)."
+
+        return response.text.strip()
+
     except Exception as e:
-        logging.error(f"Ошибка AI: {e}")
-        return "Не удалось сгенерировать поздравление. Попробуйте позже."
+        save(f"Ошибка генерации: {e}")
+        return "Ошибка API."

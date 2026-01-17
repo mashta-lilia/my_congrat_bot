@@ -15,6 +15,8 @@ from database.methods import (
     get_user_ids_from_chat_tasks, 
     get_chat_language
 )
+from database.methods import delete_task
+from services.logger import save
 from keyboards.reply import get_main_menu
 from .utils import LocalizedText
 
@@ -154,7 +156,7 @@ async def process_delete(callback: CallbackQuery, i18n):
         await callback.answer("Error parsing ID")
         return
 
-    is_deleted = await mark_task_as_done(task_id)
+    is_deleted = await delete_task(task_id)
 
     if callback.message and isinstance(callback.message, Message):
         if is_deleted:
