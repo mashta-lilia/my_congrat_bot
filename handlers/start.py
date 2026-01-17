@@ -49,50 +49,39 @@ async def language_selection(
     try:
         await callback.answer()
         
-        # 1. Get code from button
-        selected_lang = callback.data.split("_")[1] # 'en', 'uk', 'de'
-
-        # FIX: Ensure compatibility if your locales folder is named "ua" instead of "uk"
-        # Try to match what is in your Fluentogram hub
+        selected_lang = callback.data.split("_")[1] 
         available_locales = _translator_hub.locales_map.keys() if hasattr(_translator_hub, 'locales_map') else []
         
-        # If 'uk' is selected but hub has 'ua', swap it.
         if selected_lang == 'uk' and 'uk' not in available_locales and 'ua' in available_locales:
             print("DEBUG: Swapping 'uk' to 'ua' to match locales folder")
             selected_lang = 'ua'
 
-        # 2. Save to DB
         chat_id = callback.message.chat.id
         username = callback.from_user.username or "Unknown"
         
         try:
-            # We save the exact code to DB. 
             await add_user(chat_id, username, selected_lang)
             await set_chat_language(chat_id, selected_lang)
             print(f"DEBUG: DB updated to {selected_lang}")
         except Exception as db_err:
             print(f"ERROR DB: {db_err}")
 
-        # 3. Reset state
         await state.clear()
         await state.update_data(locale=selected_lang)
 
-        # 4. Remove buttons
         try:
             await callback.message.edit_reply_markup(reply_markup=None)
         except Exception:
             pass 
 
-        # 5. Get new translator
         try:
             new_i18n = _translator_hub.get_translator_by_locale(selected_lang)
             print(f"DEBUG: Translator switched to {selected_lang}")
         except Exception as e:
             print(f"ERROR: Could not switch translator to '{selected_lang}'. Error: {e}")
             print(f"Available locales in hub seem to be: {available_locales}")
-            new_i18n = i18n # Fallback only if real error
+            new_i18n = i18n
 
-        # 6. Get Main Menu
         try:
             menu = get_main_menu(new_i18n)
         except TypeError:
@@ -101,9 +90,12 @@ async def language_selection(
             print(f"Error creating menu: {e}")
             menu = None 
 
-        # 7. Send response
-        # Use a safe key access or fallback string
-        text_response = new_i18n.get("lang-selected") 
+        try:
+            text_response = new_i18n.get("lang-selected")
+        except Exception as e:
+            print(f"Fluentogram error: {e}")
+            text_response = f"Language {selected_lang} selected!"
+
         if not text_response or text_response.startswith("err-"):
             text_response = f"Language selected: {selected_lang}"
 
@@ -113,7 +105,6 @@ async def language_selection(
         print("!!! CRITICAL HANDLER ERROR !!!")
         traceback.print_exc()
 
-# Этот хендлер ловит текст ТОЛЬКО если мы в процессе выбора
 @router.message(SetupState.choosing_language)
 async def reject_messages_until_lang_selected(message: Message, i18n):
     if message.text and message.text.startswith("/"):
