@@ -100,8 +100,8 @@ async def process_back_step(message: Message, state: FSMContext, i18n):
         
         await message.answer("🔙", reply_markup=make_back_keyboard(i18n))
         await message.answer(i18n.get("step-7-date"), reply_markup=markup)
-
-    elif current_state == CongratFSM.confirm:
+        
+    elif current_state == CongratFSM.adding_description:
         await state.set_state(CongratFSM.choose_time)
         
         data = await state.get_data()
@@ -109,7 +109,7 @@ async def process_back_step(message: Message, state: FSMContext, i18n):
         short_lang = data.get("locale", "en")
         
         full_url = f"{WEB_APP_URL}?lang={short_lang}"
-        btn_clock_text = "⏰ " + (i18n.get("btn-choose-time") or "Set Time")
+        btn_clock_text = i18n.get("btn-choose-time") or "Set Time"
         
         keyboard = ReplyKeyboardMarkup(
             keyboard=[
@@ -120,6 +120,13 @@ async def process_back_step(message: Message, state: FSMContext, i18n):
         )
         
         await message.answer(i18n.get("step-8-time", date=date_str), reply_markup=keyboard)
+
+    elif current_state == CongratFSM.confirm:
+        await state.set_state(CongratFSM.adding_description)
+        await message.answer(
+            i18n.get("step-9-description") or "Ваши пожелания к поздравлению?", 
+            reply_markup=make_back_keyboard(i18n)
+        )
 
 async def _show_style_keyboard(message: Message, i18n):
     btn_funny = KeyboardButton(text=i18n.get("btn-funny"))

@@ -2,13 +2,15 @@ from aiogram.fsm.state import State, StatesGroup
 
 class CongratFSM(StatesGroup):
     choosing_language = State()
-    choose_chat = State()     # Шаг 1
-    choose_user = State()     # Шаг 2 
-    input_reason = State()    # Шаг 3
-    choose_style = State()    # Шаг 4
-    custom_style = State() 
-    choose_template = State() # Шаг 5
-    input_photo = State()     # Шаг 6
-    choose_date = State()     # Шаг 7
-    choose_time = State()     # Шаг 8
-    confirm = State()         # Финал
+    choose_chat = State()
+    choose_user = State()
+    input_reason = State()
+    choose_style = State()
+    custom_style = State()
+    choose_template = State()
+    input_photo = State()
+    choose_date = State()
+    choose_time = State()
+    adding_description = State() 
+    confirm = State()
+    wait_for_ai_approval = State()

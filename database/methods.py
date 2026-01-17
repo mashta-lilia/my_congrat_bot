@@ -32,7 +32,7 @@ async def add_congratulation_task(chat_id, user_id, target_name, send_dt, genera
             user_id=user_id,
             target_name=target_name,
             send_datetime=send_dt,
-            genereted_text=generated_text,
+            generated_text=generated_text,
             template_path=template,
             status="pending"
         )
@@ -56,7 +56,8 @@ async def get_pending_tasks():
             for t in tasks_objects:
                 clean_tasks.append({
                     'chat_id': t.chat_id,
-                    'generated_text': t.genereted_text,
+                    'generated_text': t.generated_text,
+                    'task_id': t.task_id,
                 })
             
             return clean_tasks
