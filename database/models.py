@@ -25,7 +25,7 @@ class Task(Base):
     __table_args__ = (
         UniqueConstraint('chat_id', 'send_datetime', name = 'unique_chat_date'), )
 
-engine = create_async_engine(url = "sqlite+aiosqlite:///data/bot.db", echo=True)
+engine = create_async_engine(url = "sqlite+aiosqlite:///data/bot.db", echo=False)
 async_session = async_sessionmaker(engine, expire_on_commit=False)
 
 async def init_db():

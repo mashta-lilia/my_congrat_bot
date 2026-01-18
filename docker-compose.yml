@@ -15,6 +15,7 @@ services:
     depends_on:           
       - redis
   redis:                  
-    image: redis:alpine   
+    image: redis:latest   
     restart: always
+    command: redis-server --loglevel warning
     container_name: my_redis_container
