@@ -54,7 +54,7 @@ err-date-past = ⛔️ Sie können kein Datum in der Vergangenheit wählen!
 err-date-future = ⛔️ Die Planung ist auf 1 Jahr begrenzt.
 
 step-8-time = ✅ Datum ausgewählt. Wählen Sie nun die Uhrzeit:
-btn-choose-time = ⏰ Zeit wählen
+btn-choose-time =  Zeit wählen
 
 ### --- КРОК 9: ДОДАТКОВІ ПОБАЖАННЯ ---
 step-9-description = ✍️ Haben Sie spezielle Wünsche für die KI? Schreiben Sie unten oder senden Sie «-» zum Überspringen.

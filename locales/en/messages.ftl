@@ -54,7 +54,7 @@ err-date-past = ⛔️ You cannot select a date in the past! Try again.
 err-date-future = ⛔️ Planning is limited to 1 year ahead.
 
 step-8-time = ✅ Date selected. Now select the time:
-btn-choose-time = ⏰ Select Time
+btn-choose-time =  Select Time
 
 ### --- STEP 9: SPECIFIC WISHES ---
 step-9-description = ✍️ Do you have any specific wishes for the AI? Write them below or send «-» to skip.
