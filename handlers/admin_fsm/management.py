@@ -141,8 +141,8 @@ async def cmd_check_my_tasks(message: Message, i18n):
 
 
     if canceled_tasks:
-        archive_header = i18n.get("archive_header") or "⚠️ <b>Archived (Bot removed):</b>"
-        archive_note = i18n.get("archive_note") or "<i>(Will be deleted in 10 days)</i>"
+        archive_header = i18n.get("archive_header")
+        archive_note = i18n.get("archive_note") 
         
         response_lines.append(archive_header)
         response_lines.append(archive_note)
@@ -154,8 +154,6 @@ async def cmd_check_my_tasks(message: Message, i18n):
                 f"   📅 {dt_str} | ID: {task.task_id}"
             )
             response_lines.append(line)
-
-    response_lines.append("\n/del — Delete active tasks")
     
     await message.answer("\n".join(response_lines), parse_mode="HTML")
 
