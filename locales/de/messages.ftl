@@ -108,4 +108,4 @@ notify-bot-kicked = ⚠️ Der Bot wurde aus der Gruppe "{ $chat_title }" entfer
     ⏳ Wichtig: Wenn der Bot nicht innerhalb von 10 Tagen wieder hinzugefügt wird, werden diese Aufgaben endgültig gelöscht. 
     
 success-created = ✅ Glückwunsch erfolgreich erstellt und в die Warteschlange eingereiht!
-archive_header = ⚠️ Archiviert (Bot entfernt):
+archive_note = ⚠️ Archiviert (Bot entfernt):
