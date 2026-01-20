@@ -107,3 +107,4 @@ notify-bot-kicked = ⚠️ The bot was removed from the group "{ $chat_title }".
     All pending tasks have been moved to the archive.
     ⏳ Important: If the bot is not returned to the group within 10 days, these tasks will be permanently deleted.
 success-created = ✅ Greeting successfully created and added to the queue!
+archive_header = ⚠️ Archived (Bot removed):<
