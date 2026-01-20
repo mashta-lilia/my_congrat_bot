@@ -84,6 +84,8 @@ wait-ai-generating = ⏳ ШІ генерує привітання... Це зай
 wait-ai-regenerating = 🔄 Переписую...
 
 ai-result-header = ✨ Ось що вийшло: Що робимо далі?
+    
+    { $text }
 ai-new-result = ✨ Новий варіант:
 
 btn-approve = ✅ Відправити

@@ -84,6 +84,8 @@ wait-ai-generating = ⏳ AI is generating the congratulation... This will take a
 wait-ai-regenerating = 🔄 Rewriting...
 
 ai-result-header = ✨ Here is the result: What should we do next?
+
+    { $text }
 ai-new-result = ✨ New draft:
 
 btn-approve = ✅ Approve & Send

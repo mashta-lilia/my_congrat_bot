@@ -84,6 +84,8 @@ wait-ai-generating = ⏳ KI generiert den Glückwunsch... Das dauert ein paar Se
 wait-ai-regenerating = 🔄 Schreibe neu...
 
 ai-result-header = ✨ Hier ist das Ergebnis: Was machen wir als nächstes?
+
+    { $text }
 ai-new-result = ✨ Neuer Entwurf:
 
 btn-approve = ✅ Absenden
