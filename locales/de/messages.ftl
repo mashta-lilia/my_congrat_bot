@@ -103,9 +103,8 @@ deleted_ok = ✅ Aufgabe gelöscht!
 del_error = Fehler beim Löschen.
 
 ### --- ПОВІДОМЛЕННЯ ТА НОТИФІКАЦІЇ ---
-notify-bot-kicked = 
-    ⚠️ Achtung!
-    Der Bot wurde aus der Gruppe "{$chat_title}" entfernt.
-    Ihre geplanten Grüße in dieser Gruppe wurden storniert.
+notify-bot-kicked = ⚠️ Der Bot wurde aus der Gruppe "{ $chat_title }" entfernt.
+    Alle geplanten Aufgaben wurden ins Archiv verschoben.
+    ⏳ Wichtig: Wenn der Bot nicht innerhalb von 10 Tagen wieder hinzugefügt wird, werden diese Aufgaben endgültig gelöscht. 
     
 success-created = ✅ Glückwunsch erfolgreich erstellt und в die Warteschlange eingereiht!
