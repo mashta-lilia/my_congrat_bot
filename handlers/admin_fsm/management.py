@@ -13,8 +13,11 @@ from database.methods import (
     add_chat, 
     set_chat_language, 
     get_user_ids_from_chat_tasks, 
-    get_chat_language
+    get_chat_language,
+    move_task_to_cancel,   
+    get_tasks_by_chat     
 )
+
 from database.methods import delete_task
 from services.logger import save
 from keyboards.reply import get_main_menu
@@ -33,8 +36,15 @@ async def on_bot_removed_from_group(
     
     save(f"СОБЫТИЕ: Бот удален из группы '{chat_title}' (ID: {chat_id})")
 
-    user_ids = await get_user_ids_from_chat_tasks(chat_id)
+    tasks = await get_tasks_by_chat(chat_id)
+    if tasks:
+        save(f"АРХИВАЦИЯ: Найдено {len(tasks)} активных задач для отмены.")
+        for task in tasks:
+            await move_task_to_cancel(task.task_id)
+    else:
+        save("АРХИВАЦИЯ: Активных задач в этом чате не найдено.")
 
+    user_ids = await get_user_ids_from_chat_tasks(chat_id)
     if not user_ids:
         return
 
@@ -43,7 +53,6 @@ async def on_bot_removed_from_group(
     for user_id in user_ids:
         try:
             user_lang = await get_chat_language(user_id)
-            
             if not user_lang:
                 user_lang = "en"
 
@@ -53,12 +62,13 @@ async def on_bot_removed_from_group(
             
             if not text:
                 text = (f"⚠️ Bot was removed from group {chat_title}.\n"
-                        "Tasks cancelled.")
+                        f"🗑 {len(tasks)} tasks have been moved to archive.")
 
             await bot.send_message(chat_id=user_id, text=text)
             
         except Exception as e:
             save(f"ОШИБКА УВЕДОМЛЕНИЯ: Не удалось написать юзеру {user_id}: {e}")
+
 
 @router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
 async def language_selection(message: Message, state: FSMContext, i18n, _translator_hub: TranslatorHub):
