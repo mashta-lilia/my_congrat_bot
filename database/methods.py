@@ -301,3 +301,14 @@ async def set_chat_language(chat_id: int, new_lang: str) -> bool:
             save(f"❌ Error changing language for {chat_id}: {e}")
             await session.rollback()
             return False
+        
+async def get_tasks_by_chat(chat_id: int):
+    try:
+        async with async_session() as session:
+            stmt = select(Task).where(Task.chat_id == chat_id)
+            result = await session.execute(stmt)
+            tasks = result.scalars().all()
+            return tasks
+    except Exception as e:
+        save(f"❌ Ошибка получения задач чата {chat_id}: {e}")
+        return []
