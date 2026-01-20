@@ -12,6 +12,17 @@ class Chat(Base):
     is_active = Column(Boolean, default=True)
     language = Column(String, default="en")
 
+class CanceledTask(Base):
+    __tablename__ = "canceled_tasks"
+    user_id = Column(BigInteger)
+    task_id = Column(Integer, primary_key=True)
+    chat_id = Column(BigInteger, ForeignKey("chats.chat_id"))
+    target_name = Column(String)
+    template_path = Column(String)
+    send_datetime = Column(DateTime)
+    generated_text = Column(Text)
+    canceled_at = Column(DateTime)  
+
 class Task(Base):
     __tablename__ = "tasks"
     user_id = Column(BigInteger)

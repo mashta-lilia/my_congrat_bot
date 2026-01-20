@@ -1,8 +1,8 @@
 import asyncio
 from aiogram import Bot
-from database.methods import get_pending_tasks, delete_task, get_chat_language
+from database.methods import get_pending_tasks, delete_task
 from services.logger import save
-
+from database.methods import clean_old_canceled_tasks
 async def start_scheduler(bot: Bot):
     while True:
         tasks = await get_pending_tasks()
@@ -15,4 +15,6 @@ async def start_scheduler(bot: Bot):
             except Exception as e:
                 save(f"Failed to send message to {chat_id}: {e}")
 
+        await clean_old_canceled_tasks()
+        
         await asyncio.sleep(60)  

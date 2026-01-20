@@ -1,11 +1,95 @@
 from datetime import datetime, timedelta
 import aiosqlite
-from sqlalchemy import select, and_, update
-from database.models import async_session, Task, Chat
+from sqlalchemy import select, and_, update, delete
+from sqlalchemy.exc import SQLAlchemyError
+from database.models import async_session, Task, Chat, CanceledTask
 from services.logger import save
+import sys
 
 DB_NAME = "data/bot.db"
 
+async def restore_task(task_id):
+    try:
+        async with async_session() as session:
+            stmt = select(CanceledTask).where(CanceledTask.task_id == task_id)
+            result = await session.execute(stmt)
+            canceled_task = result.scalar_one_or_none()
+
+            if canceled_task:
+                restored_task = Task(
+                    user_id=canceled_task.user_id,
+                    chat_id=canceled_task.chat_id,
+                    target_name=canceled_task.target_name,
+                    template_path=canceled_task.template_path,
+                    send_datetime=canceled_task.send_datetime,
+                    generated_text=canceled_task.generated_text,
+                    status="pending"
+                )
+
+                session.add(restored_task)
+                await session.delete(canceled_task)
+                await session.commit()
+                
+                save(f"🔄 Task {task_id} restored to active list.")
+                return True
+
+            save(f"⚠️ Canceled task {task_id} not found.")
+            return False
+
+    except Exception as e:
+        save(f"❌ Error restoring task {task_id}: {e}")
+        return False
+
+async def clean_old_canceled_tasks():
+    try:
+        async with async_session() as session:
+            threshold = datetime.now() - timedelta(days=10)
+            
+            stmt = delete(CanceledTask).where(CanceledTask.canceled_at < threshold)
+            result = await session.execute(stmt)
+            await session.commit()
+
+            if result.rowcount > 0:
+                save(f"🧹 Auto-cleanup: Deleted {result.rowcount} tasks older than 10 days.")
+            
+            return True
+
+    except Exception as e:
+        save(f"❌ Error during auto-cleanup: {e}")
+        return False
+
+async def move_task_to_cancel(task_id):
+    try:
+        async with async_session() as session:
+            stmt = select(Task).where(Task.task_id == task_id)
+            result = await session.execute(stmt)
+            task = result.scalar_one_or_none()
+
+            if task:
+                canceled_task = CanceledTask(
+                    task_id=task.task_id,
+                    user_id=task.user_id,
+                    chat_id=task.chat_id,
+                    target_name=task.target_name,
+                    template_path=task.template_path,
+                    send_datetime=task.send_datetime,
+                    generated_text=task.generated_text,
+                    canceled_at=datetime.now()
+                )
+
+                session.add(canceled_task)
+                await session.delete(task)
+                await session.commit()
+                
+                save(f"✅ Task {task_id} moved to archive.")
+                return True
+            
+            save(f"⚠️ Task {task_id} not found.")
+            return False
+
+    except Exception as e:
+        save(f"❌ Error moving task {task_id}: {e}")
+        return False
 async def delete_task(task_id):
     try:
         async with async_session() as session:
@@ -27,7 +111,6 @@ async def add_congratulation_task(chat_id, user_id, target_name, send_dt, genera
         chat_res = await session.execute(chat_stmt)
         if not chat_res.scalar_one_or_none():
             session.add(Chat(chat_id=chat_id, title="New Chat"))
-        
         new_task = Task(
             chat_id=chat_id,
             user_id=user_id,
@@ -130,7 +213,6 @@ async def add_user(chat_id: int, username: str = "", lang: str = "en"):
             await session.commit()
             save(f"✅ New user registered: {chat_id} ({lang})")
             return True
-        
         return False
 
 async def get_user_ids_from_chat_tasks(chat_id: int):
