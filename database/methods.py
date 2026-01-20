@@ -33,7 +33,7 @@ async def restore_task(task_id):
                 save(f"🔄 Task {task_id} restored to active list.")
                 return True
 
-            save(f"⚠️ Canceled task {task_id} not found.")
+            save(f"⚠️ Canceled task {task_id} not found for restoration.")
             return False
 
     except Exception as e:
@@ -51,6 +51,8 @@ async def clean_old_canceled_tasks():
 
             if result.rowcount > 0:
                 save(f"🧹 Auto-cleanup: Deleted {result.rowcount} tasks older than 10 days.")
+            else:
+                save("🧹 Auto-cleanup: No old tasks to delete.")
             
             return True
 
@@ -81,48 +83,59 @@ async def move_task_to_cancel(task_id):
                 await session.delete(task)
                 await session.commit()
                 
-                save(f"✅ Task {task_id} moved to archive.")
+                save(f"✅ Task {task_id} moved to archive (canceled).")
                 return True
             
-            save(f"⚠️ Task {task_id} not found.")
+            save(f"⚠️ Task {task_id} not found for cancellation.")
             return False
 
     except Exception as e:
         save(f"❌ Error moving task {task_id}: {e}")
         return False
+
 async def delete_task(task_id):
     try:
         async with async_session() as session:
             task_to_delete = await session.get(Task, task_id)
             if task_to_delete:
                 await session.delete(task_to_delete)
-            
-            await session.commit() 
-            save(f"✅ Task {task_id} deleted.")
-            return True
+                await session.commit() 
+                save(f"✅ Task {task_id} permanently deleted.")
+                return True
+            else:
+                save(f"⚠️ Task {task_id} not found for deletion.")
+                return False
             
     except Exception as e:
         save(f"❌ Error when deleting task {task_id}: {e}")
         return False
 
 async def add_congratulation_task(chat_id, user_id, target_name, send_dt, generated_text="", template="") -> tuple[bool, str]:
-    async with async_session() as session:
-        chat_stmt = select(Chat).where(Chat.chat_id == chat_id)
-        chat_res = await session.execute(chat_stmt)
-        if not chat_res.scalar_one_or_none():
-            session.add(Chat(chat_id=chat_id, title="New Chat"))
-        new_task = Task(
-            chat_id=chat_id,
-            user_id=user_id,
-            target_name=target_name,
-            send_datetime=send_dt,
-            generated_text=generated_text,
-            template_path=template,
-            status="pending"
-        )
-        session.add(new_task)
-        await session.commit()
-        return True, f"Successful: Task for {target_name} is added at {send_dt}!"
+    try:
+        async with async_session() as session:
+            chat_stmt = select(Chat).where(Chat.chat_id == chat_id)
+            chat_res = await session.execute(chat_stmt)
+            if not chat_res.scalar_one_or_none():
+                session.add(Chat(chat_id=chat_id, title="New Chat"))
+                save(f"➕ Auto-created chat {chat_id} while adding task.")
+
+            new_task = Task(
+                chat_id=chat_id,
+                user_id=user_id,
+                target_name=target_name,
+                send_datetime=send_dt,
+                generated_text=generated_text,
+                template_path=template,
+                status="pending"
+            )
+            session.add(new_task)
+            await session.commit()
+            
+            save(f"📅 Task added: '{target_name}' for Chat {chat_id} at {send_dt}.")
+            return True, f"Successful: Task for {target_name} is added at {send_dt}!"
+    except Exception as e:
+        save(f"❌ Error adding task for {target_name}: {e}")
+        return False, f"Error: {e}"
 
 async def get_pending_tasks():
     try:
@@ -136,6 +149,10 @@ async def get_pending_tasks():
             
             result = await session.execute(query)
             tasks_objects = result.scalars().all()
+            
+            if tasks_objects:
+                save(f"🔎 Found {len(tasks_objects)} pending tasks ready for execution.")
+            
             clean_tasks = []
             for t in tasks_objects:
                 clean_tasks.append({
@@ -147,40 +164,60 @@ async def get_pending_tasks():
             return clean_tasks
 
     except Exception as e:
-        save(f"⚠️ Error getting tasks: {e}")
+        save(f"⚠️ Error getting pending tasks: {e}")
         return []
 
 async def add_chat(chat_id: int, title: str):
-    async with async_session() as session:
-        stmt = select(Chat).where(Chat.chat_id == chat_id)
-        result = await session.execute(stmt)
-        existing_chat = result.scalar_one_or_none()
+    try:
+        async with async_session() as session:
+            stmt = select(Chat).where(Chat.chat_id == chat_id)
+            result = await session.execute(stmt)
+            existing_chat = result.scalar_one_or_none()
 
-        if existing_chat is not None:
-            if existing_chat.title != title:  # type: ignore
-                existing_chat.title = title # type: ignore
+            if existing_chat is not None:
+                if existing_chat.title != title:
+                    old_title = existing_chat.title
+                    existing_chat.title = title
+                    await session.commit()
+                    save(f"✏️ Chat {chat_id} title updated: '{old_title}' -> '{title}'.")
+                else:
+                    save(f"ℹ️ Chat {chat_id} checked, title unchanged.")
+            else:
+                new_chat = Chat(chat_id=chat_id, title=title)
+                session.add(new_chat)
                 await session.commit()
-        else:
-            new_chat = Chat(chat_id=chat_id, title=title)
-            session.add(new_chat)
-            await session.commit()
+                save(f"🆕 New chat registered: {chat_id} ('{title}').")
+    except Exception as e:
+        save(f"❌ Error adding/updating chat {chat_id}: {e}")
 
 async def get_all_chats():
-    async with async_session() as session:
-        result = await session.execute(select(Chat))
-        return result.scalars().all()
+    try:
+        async with async_session() as session:
+            result = await session.execute(select(Chat))
+            chats = result.scalars().all()
+            save(f"📂 Retrieved all chats. Count: {len(chats)}.")
+            return chats
+    except Exception as e:
+        save(f"❌ Error retrieving all chats: {e}")
+        return []
 
 async def get_tasks_by_user(user_id: int):
-    async with async_session() as session:
-        stmt = select(Task).where(
-            and_(
-                Task.user_id == user_id,
-                Task.status == 'pending'
-            )
-        ).order_by(Task.send_datetime)
-        
-        result = await session.execute(stmt)
-        return result.scalars().all()
+    try:
+        async with async_session() as session:
+            stmt = select(Task).where(
+                and_(
+                    Task.user_id == user_id,
+                    Task.status == 'pending'
+                )
+            ).order_by(Task.send_datetime)
+            
+            result = await session.execute(stmt)
+            tasks = result.scalars().all()
+            save(f"📂 Retrieved {len(tasks)} pending tasks for user {user_id}.")
+            return tasks
+    except Exception as e:
+        save(f"❌ Error retrieving tasks for user {user_id}: {e}")
+        return []
 
 async def get_chat_language(chat_id: int):
     try:
@@ -188,31 +225,41 @@ async def get_chat_language(chat_id: int):
             stmt = select(Chat).where(Chat.chat_id == chat_id)
             result = await session.execute(stmt)
             chat_obj = result.scalar_one_or_none()
-            return chat_obj.language if chat_obj else None
+            
+            lang = chat_obj.language if chat_obj else None
+            # save(f"ℹ️ Retrieved language '{lang}' for chat {chat_id}.") 
+            # (Можно раскомментировать, если нужно логировать каждое чтение языка)
+            return lang
 
-    except SQLAlchemyError as e: # type: ignore
-        save(f"Database error in get_chat_language: {e}")
+    except SQLAlchemyError as e:
+        save(f"❌ Database error in get_chat_language: {e}")
         return None
         
     except Exception as e:
-        save(f"Unexpected error in get_chat_language: {e}")
+        save(f"❌ Unexpected error in get_chat_language: {e}")
         return None
 
 async def add_user(chat_id: int, username: str = "", lang: str = "en"):
-    async with async_session() as session:
-        result = await session.execute(select(Chat).where(Chat.chat_id == chat_id))
-        user = result.scalar()
+    try:
+        async with async_session() as session:
+            result = await session.execute(select(Chat).where(Chat.chat_id == chat_id))
+            user = result.scalar()
 
-        if not user:
-            new_user = Chat(
-                chat_id=chat_id,
-                title=username,
-                language=lang 
-            )
-            session.add(new_user)
-            await session.commit()
-            save(f"✅ New user registered: {chat_id} ({lang})")
-            return True
+            if not user:
+                new_user = Chat(
+                    chat_id=chat_id,
+                    title=username,
+                    language=lang 
+                )
+                session.add(new_user)
+                await session.commit()
+                save(f"✅ New user registered: {chat_id} ({lang}).")
+                return True
+            
+            save(f"ℹ️ User {chat_id} already exists, skipping registration.")
+            return False
+    except Exception as e:
+        save(f"❌ Error adding user {chat_id}: {e}")
         return False
 
 async def get_user_ids_from_chat_tasks(chat_id: int):
@@ -225,13 +272,15 @@ async def get_user_ids_from_chat_tasks(chat_id: int):
             )
             
             result = await session.execute(stmt)
-            return result.scalars().all()
+            users = result.scalars().all()
+            save(f"📂 Found {len(users)} unique users with tasks in chat {chat_id}.")
+            return users
 
-    except SQLAlchemyError as e: # type: ignore
-        save(f"Database error: {e}")
+    except SQLAlchemyError as e:
+        save(f"❌ Database error getting users from tasks: {e}")
         return []
     except Exception as e:
-        save(f"Unexpected error: {e}")
+        save(f"❌ Unexpected error getting users from tasks: {e}")
         return []
     
 async def set_chat_language(chat_id: int, new_lang: str) -> bool: 
@@ -245,9 +294,10 @@ async def set_chat_language(chat_id: int, new_lang: str) -> bool:
             
             await session.execute(stmt)
             await session.commit()
+            save(f"🌐 Language for chat {chat_id} updated to '{new_lang}'.")
             return True
             
         except Exception as e:
-            save(f"❌ Error changing language: {e}")
+            save(f"❌ Error changing language for {chat_id}: {e}")
             await session.rollback()
             return False

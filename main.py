@@ -27,60 +27,70 @@ async def main():
     
     token = os.getenv("BOT_TOKEN")
     if not token:
-        save("КРИТИЧЕСКАЯ ОШИБКА: Токен не найден! Проверь файл .env")
+        save("❌ CRITICAL: Bot token not found in .env")
         return
 
-    save("СИСТЕМА: Инициализация бота и Redis...")
+    save("⚙️ System initialization started...")
     bot = Bot(token=token)
     
     try:
         redis = Redis(host='redis', port=6379)
         storage = RedisStorage(redis=redis)
+        save("🔌 Redis storage initialized.")
     except Exception as e:
-        save(f"КРИТИЧЕСКАЯ ОШИБКА REDIS: {e}")
+        save(f"🔥 CRITICAL REDIS ERROR: {e}")
         return
 
     dp = Dispatcher(storage=storage)
 
-    translator_hub = create_translator_hub()
+    try:
+        translator_hub = create_translator_hub()
 
-    dp.message.outer_middleware(TranslatorRunnerMiddleware())
-    dp.callback_query.outer_middleware(TranslatorRunnerMiddleware())
-    
-    dp["_translator_hub"] = translator_hub
+        dp.message.outer_middleware(TranslatorRunnerMiddleware())
+        dp.callback_query.outer_middleware(TranslatorRunnerMiddleware())
+        
+        dp["_translator_hub"] = translator_hub
+        save("🌍 Translator hub and middlewares configured.")
+    except Exception as e:
+        save(f"❌ Middleware Configuration Error: {e}")
+        return
 
-    save("СИСТЕМА: Подключение роутеров...")
-    dp.include_router(start_router)
+    try:
+        dp.include_router(start_router)
 
-    root_private_router = Router()
-    root_private_router.message.filter(F.chat.type == ChatType.PRIVATE)
-    root_private_router.include_router(admin_router)
+        root_private_router = Router()
+        root_private_router.message.filter(F.chat.type == ChatType.PRIVATE)
+        root_private_router.include_router(admin_router)
 
-    dp.include_router(root_private_router)
-    dp.include_router(error_router)
+        dp.include_router(root_private_router)
+        dp.include_router(error_router)
+        save("🔀 Routers registered successfully.")
+    except Exception as e:
+        save(f"❌ Router Registration Error: {e}")
+        return
 
-    save("БД: Подключение и проверка таблиц...")
     try:
         await init_db()
-        save("БД: Успешное подключение")
+        save("🗄️ Database connection successful.")
     except Exception as e:
-        save(f"ОШИБКА БД: Не удалось инициализировать базу: {e}")
+        save(f"🔥 DATABASE ERROR: {e}")
         return
 
     asyncio.create_task(start_scheduler(bot))
-    save("ШЕДУЛЕР: Планировщик задач запущен")
-
-    save("СИСТЕМА: Бот запущен и готов к работе!")
     
-    await bot.delete_webhook(drop_pending_updates=True) 
-    await dp.start_polling(bot)
+    try:
+        await bot.delete_webhook(drop_pending_updates=True) 
+        save("🚀 Bot started polling.")
+        await dp.start_polling(bot)
+    except Exception as e:
+        save(f"🔥 POLLING ERROR: {e}")
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        save("СИСТЕМА: Бот остановлен вручную (Ctrl+C)")
+        save("🛑 Bot stopped manually (Ctrl+C).")
     except Exception:
         error_trace = traceback.format_exc()
         print(error_trace) 
-        save(f"!!! НЕОБРАБОТАННОЕ ИСКЛЮЧЕНИЕ (CRASH) !!!\n{error_trace}")
+        save(f"🔥 UNHANDLED CRASH:\n{error_trace}")
