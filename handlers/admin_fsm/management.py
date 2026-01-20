@@ -31,12 +31,14 @@ async def on_bot_removed_from_group(
     chat_id = event.chat.id
     chat_title = event.chat.title or "Unknown Chat"
     
+    save(f"СОБЫТИЕ: Бот удален из группы '{chat_title}' (ID: {chat_id})")
+
     user_ids = await get_user_ids_from_chat_tasks(chat_id)
 
     if not user_ids:
         return
 
-    save(f"Bot removed from {chat_title}. Notifying {len(user_ids)} users...")
+    save(f"СОБЫТИЕ: Пытаемся уведомить {len(user_ids)} пользователей об отмене задач...")
 
     for user_id in user_ids:
         try:
@@ -56,7 +58,7 @@ async def on_bot_removed_from_group(
             await bot.send_message(chat_id=user_id, text=text)
             
         except Exception as e:
-            save(f"Failed to notify user {user_id}: {e}")
+            save(f"ОШИБКА УВЕДОМЛЕНИЯ: Не удалось написать юзеру {user_id}: {e}")
 
 @router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
 async def language_selection(message: Message, state: FSMContext, i18n, _translator_hub: TranslatorHub):
@@ -65,6 +67,8 @@ async def language_selection(message: Message, state: FSMContext, i18n, _transla
         lang_code = "ua"  
     elif "Deutsch" in message.text:
         lang_code = "de"
+
+    save(f"МЕНЮ: Пользователь {message.from_user.id} сменил язык на {lang_code}")
 
     await set_chat_language(message.chat.id, lang_code)
     
@@ -84,7 +88,7 @@ async def language_selection(message: Message, state: FSMContext, i18n, _transla
     
     text_res = responses.get(lang_code, new_i18n.get("lang-selected"))
     if not text_res:
-         text_res = f"Language: {lang_code}"
+        text_res = f"Language: {lang_code}"
 
     await message.answer(
         text_res, 
@@ -96,6 +100,8 @@ async def language_selection(message: Message, state: FSMContext, i18n, _transla
 async def cmd_check_my_tasks(message: Message, i18n):
     if not message.from_user:
         return
+    
+    save(f"CMD_CHECK: Пользователь {message.from_user.id} запросил список задач")
     
     user_id = message.from_user.id
     tasks = await get_tasks_by_user(user_id)
@@ -111,7 +117,7 @@ async def cmd_check_my_tasks(message: Message, i18n):
         dt_str = task.send_datetime.strftime("%d.%m.%Y %H:%M")
         
         line = (
-            f"{i}. {task.target_name}\n"
+            f"{task.target_name}\n"
             f"   📅 {i18n.get('date_label')}:{dt_str}\n"
             f"   🆔 {task.task_id}"
         )
@@ -125,6 +131,8 @@ async def cmd_check_my_tasks(message: Message, i18n):
 async def cmd_delete_my_tasks(message: Message, i18n):
     if not message.from_user:
         return
+
+    save(f"CMD_DEL: Пользователь {message.from_user.id} открыл меню удаления")
 
     tasks = await get_tasks_by_user(message.from_user.id)
 
@@ -160,14 +168,17 @@ async def process_delete(callback: CallbackQuery, i18n):
 
     if callback.message and isinstance(callback.message, Message):
         if is_deleted:
+            save(f"ЗАДАЧА: Задача {task_id} удалена пользователем {callback.from_user.id}")
             await callback.message.edit_text(i18n.get("deleted_ok"))
         else:
+            save(f"ЗАДАЧА ОШИБКА: Не удалось удалить задачу {task_id} (возможно, уже удалена)")
             await callback.message.edit_text(i18n.get("del_error"))
             
     await callback.answer()
 
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
+    save(f"ADMIN_CMD: Пользователь {message.from_user.id} запросил дамп чатов (/chats)")
     try:
         chats = await get_all_chats()
         if not chats:
@@ -181,15 +192,16 @@ async def cmd_check_db(message: Message):
         await message.answer("\n".join(text_lines), parse_mode="HTML")
     except Exception as e:
         await message.answer(f"Error reading DB: {e}")
-        save(f"Error reading DB: {e}")
+        save(f"ОШИБКА БД (/chats): {e}")
 
 
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
 async def on_bot_joined(event: ChatMemberUpdated):
     try:
         await add_chat(event.chat.id, event.chat.title or "Unknown")
+        save(f"СОБЫТИЕ: Бот добавлен в новую группу '{event.chat.title}' (ID: {event.chat.id})")
     except Exception as e:
-        save(f"Error saving chat: {e}")
+        save(f"ОШИБКА БД (add_chat): {e}")
 
     if event.bot:
         await event.bot.send_message(chat_id=event.chat.id, text="Hello! I am ready to work.")
@@ -198,6 +210,8 @@ async def on_bot_joined(event: ChatMemberUpdated):
 async def handle_unexpected_text(message: Message, i18n):
     if message.text.startswith("/"):
         return
+
+    save(f"UX: Пользователь пишет текст вне сценария: '{message.text}'")
 
     try:
         await message.delete()

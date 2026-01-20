@@ -9,12 +9,16 @@ from database.methods import add_congratulation_task
 from keyboards.reply import get_main_menu
 from .utils import make_back_keyboard, is_back_button, LOCALE_MAP
 
-from services.ai_text import get_congratulation 
+from services.ai_text import get_congratulation
+from services.logger import save 
 
 WEB_APP_URL = "https://mashta-lilia.github.io/time-picker/" 
 
 router = Router()
 
+# ==========================================
+#            STEP 7: DATE SELECTION
+# ==========================================
 
 @router.callback_query(CongratFSM.choose_date, SimpleCalendarCallback.filter())
 async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCalendarCallback, state: FSMContext, i18n):
@@ -43,6 +47,9 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
             return
 
         date_str = date_obj.strftime("%Y-%m-%d")
+        
+        save(f"ДАТАТАЙМ: Пользователь выбрал дату: {date_str}")
+        
         await state.update_data(target_date=date_str)
 
         if callback.message and isinstance(callback.message, Message):
@@ -68,9 +75,15 @@ async def process_date_choice(callback: CallbackQuery, callback_data: SimpleCale
         await state.set_state(CongratFSM.choose_time)
 
 
+# ==========================================
+#            STEP 8: TIME SELECTION
+# ==========================================
+
 @router.message(CongratFSM.choose_time, F.web_app_data)
 async def process_time_webapp(message: Message, state: FSMContext, i18n):
     time_str = message.web_app_data.data # type: ignore
+    
+    save(f"ДАТАТАЙМ: Получено время из WebApp: {time_str}")
     
     await finalize_time_step(message, state, i18n, time_str)
 
@@ -79,9 +92,9 @@ async def process_time_webapp(message: Message, state: FSMContext, i18n):
 async def process_time_text(message: Message, state: FSMContext, i18n):
     if is_back_button(message.text, i18n): return
 
+    save(f"ДАТАТАЙМ: Получено время текстом: {message.text}")
+    
     await finalize_time_step(message, state, i18n, message.text) # type: ignore
-
-
 
 async def finalize_time_step(message: Message, state: FSMContext, i18n, time_val: str):
     await state.update_data(target_time=time_val)
@@ -102,6 +115,10 @@ async def finalize_time_step(message: Message, state: FSMContext, i18n, time_val
     await state.set_state(CongratFSM.adding_description)
 
 
+# ==========================================
+#         STEP 9: ADD DESCRIPTION & CONFIRM
+# ==========================================
+
 @router.message(CongratFSM.adding_description)
 async def process_description(message: Message, state: FSMContext, i18n):
     if not message.text:
@@ -116,9 +133,14 @@ async def process_description(message: Message, state: FSMContext, i18n):
     if user_text in ["-", "skip", "no", "нет", "—", "ні", "nein"]:
         description = None
         feedback = i18n.get("feedback-desc-skipped")
+
+        save("ДАТАТАЙМ: Описание пропущено")
+        
     else:
         description = user_text
         feedback = i18n.get("feedback-desc-saved")
+        
+        save("ДАТАТАЙМ: Добавлено описание поздравления")
 
     await state.update_data(target_description=description)
 
@@ -129,7 +151,6 @@ async def process_description(message: Message, state: FSMContext, i18n):
     
     has_photo = "✅" if data.get('target_photo') else "❌"
     
-
     desc_label = i18n.get("summary-wishes")
     desc_text = description if description else "-"
     
@@ -165,6 +186,7 @@ async def process_description(message: Message, state: FSMContext, i18n):
     
     await state.set_state(CongratFSM.confirm)
 
+
 @router.message(CongratFSM.confirm)
 async def process_confirm(message: Message, state: FSMContext, i18n):
     btn_yes_text = i18n.get("btn-confirm")
@@ -174,11 +196,14 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
         return 
 
     if message.text == btn_no_text:
+        save("ДАТАТАЙМ: Пользователь отменил создание на финальном этапе")
+        
         await message.answer(i18n.get("cancelled"), reply_markup=get_main_menu(i18n))
         await state.clear()
         return
 
     if message.text == btn_yes_text:
+        save("AI: Начинаем генерацию поздравления...")
         wait_msg = await message.answer(i18n.get("wait-ai-generating"))
         
         data = await state.get_data()
@@ -188,12 +213,17 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
         description = data.get('target_description') or "" 
         lang = data.get('locale', 'en')
 
-        ai_text = await get_congratulation(
-            name=name, 
-            reason=reason, 
-            description=description, 
-            language=lang
-        )
+        try:
+            ai_text = await get_congratulation(
+                name=name, 
+                reason=reason, 
+                description=description, 
+                language=lang
+            )
+            save("AI: Генерация успешна")
+        except Exception as e:
+            save(f"AI ERROR: Ошибка генерации: {e}")
+            ai_text = "Error generating text. Please try again."
 
         try:
             await wait_msg.delete()
@@ -242,15 +272,20 @@ async def process_ai_decision(message: Message, state: FSMContext, i18n):
         return
 
     if text == btn_regen:
+        save("AI: Пользователь запросил регенерацию")
         wait_msg = await message.answer(i18n.get("wait-ai-regenerating"))
         data = await state.get_data()
         
-        ai_text = await get_congratulation(
-            name=data.get('target_user'), 
-            reason=data.get('target_reason'), 
-            description=data.get('target_description') or "", 
-            language=data.get('locale', 'en')
-        )
+        try:
+            ai_text = await get_congratulation(
+                name=data.get('target_user'), 
+                reason=data.get('target_reason'), 
+                description=data.get('target_description') or "", 
+                language=data.get('locale', 'en')
+            )
+        except Exception as e:
+            save(f"AI REGEN ERROR: {e}")
+            ai_text = "Error regenerating text."
         
         try: 
             await wait_msg.delete() 
@@ -269,6 +304,8 @@ async def process_ai_decision(message: Message, state: FSMContext, i18n):
         data = await state.get_data()
         time_str = f"{data.get('target_date')} {data.get('target_time')}"
         final_text = data.get('final_generated_text')
+        
+        save(f"БД: Попытка сохранить задачу для чата {data.get('target_chat_id')} на {time_str}")
 
         try:
             if not message.from_user: return
@@ -282,11 +319,14 @@ async def process_ai_decision(message: Message, state: FSMContext, i18n):
             )
             
             if success:
+                save("БД: Задача успешно сохранена!")
                 await message.answer(i18n.get("success-created"), reply_markup=get_main_menu(i18n))
             else:
+                save(f"БД ОШИБКА сохранения: {result_text}")
                 await message.answer(f"Database Error: {result_text}", reply_markup=get_main_menu(i18n))
                 
         except Exception as e:
+            save(f"ФИНАЛ ОШИБКА: {e}")
             await message.answer(f"Error: {e}", reply_markup=get_main_menu(i18n))
         
         await state.clear()

@@ -4,11 +4,17 @@ from aiogram.fsm.context import FSMContext
 from aiogram.filters import Command
 from aiogram.enums import ChatMemberStatus 
 from aiogram_calendar import SimpleCalendar 
+
 from handlers.states import CongratFSM
 from .utils import make_back_keyboard, is_back_button, LOCALE_MAP, LocalizedText
 from database.methods import get_chat_language
+from services.logger import save
 
 router = Router()
+
+# ==========================================
+#              HELPER FUNCTIONS
+# ==========================================
 
 async def show_style_selection(message: Message, state: FSMContext, i18n):
     btn_funny = KeyboardButton(text=i18n.get("btn-funny"))
@@ -52,18 +58,17 @@ async def prompt_template_choice(message: Message, i18n, state: FSMContext):
     await state.set_state(CongratFSM.choose_template)
 
 
+# ==========================================
+#            STEP 0: START WIZARD
+# ==========================================
+
 @router.message(Command("create"))
 @router.message(LocalizedText("create"))
 async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
+    save(f"ВИЗАРД_СТАРТ: Пользователь {message.from_user.id} начал создание поздравления")
+    
     data = await state.get_data()
-    current_locale = data.get("locale")
-
-    if not current_locale:
-        try:
-            current_locale = "en" 
-        except:
-            current_locale = "en"
-
+    current_locale = data.get("locale") or "en"
     if not isinstance(current_locale, str):
         current_locale = "en"
 
@@ -90,15 +95,21 @@ async def cmd_create_congrat(message: Message, state: FSMContext, i18n):
     await state.set_state(CongratFSM.choose_chat)
 
 
+# ==========================================
+#            STEP 1: CHOOSE CHAT
+# ==========================================
+
 @router.message(CongratFSM.choose_chat, F.chat_shared)
 async def process_chat_choice(message: Message, state: FSMContext, i18n):
     err_no_access = i18n.get("err-bot-no-access")
     
     if not message.chat_shared:
+        save(f"ВИЗАРД_ОШИБКА: Нет chat_shared в сообщении от {message.from_user.id}")
         await message.answer(err_no_access)
         return
     
     shared_chat_id = message.chat_shared.chat_id
+    save(f"ВИЗАРД: Пользователь выбрал чат ID {shared_chat_id}")
     
     try:
         if not message.bot:
@@ -111,10 +122,12 @@ async def process_chat_choice(message: Message, state: FSMContext, i18n):
         )
         
         if bot_member.status in [ChatMemberStatus.LEFT, ChatMemberStatus.KICKED]:
+            save(f"ВИЗАРД_ОШИБКА: Бот не состоит в чате {shared_chat_id} (Status: {bot_member.status})")
             await message.answer(i18n.get("err-bot-not-in-chat"))
             return
 
-    except Exception:
+    except Exception as e:
+        save(f"ВИЗАРД_ОШИБКА: Не удалось проверить права бота в чате {shared_chat_id}: {e}")
         await message.answer(err_no_access)
         return
 
@@ -162,9 +175,14 @@ async def process_chat_choice_invalid(message: Message, i18n):
     await message.answer(i18n.get("err-use-buttons"))
 
 
+# ==========================================
+#            STEP 2: CHOOSE USER
+# ==========================================
+
 @router.message(CongratFSM.choose_user, F.users_shared)
 async def process_user_choice_button(message: Message, state: FSMContext, i18n):
     if not message.users_shared or not message.users_shared.users:
+        save(f"ВИЗАРД_ОШИБКА: Пустой список пользователей от {message.from_user.id}")
         await message.answer(i18n.get("err-user-selection")) 
         return
 
@@ -181,9 +199,11 @@ async def process_user_choice_button(message: Message, state: FSMContext, i18n):
             user_name = member_info.user.full_name
         else:
             user_name = f"User (ID: {user_id})"
-    except Exception:
+    except Exception as e:
+        save(f"ВИЗАРД_ПРЕДУПРЕЖДЕНИЕ: Не удалось получить имя юзера {user_id}: {e}")
         user_name = f"User (ID: {user_id})"
 
+    save(f"ВИЗАРД: Выбран получатель {user_name} (ID: {user_id})")
     await state.update_data(target_user=user_name)
     
     await message.answer(
@@ -213,10 +233,13 @@ async def process_user_choice_text(message: Message, state: FSMContext, i18n):
     await state.set_state(CongratFSM.input_reason)
 
 
+# ==========================================
+#            STEP 3: INPUT REASON
+# ==========================================
+
 @router.message(CongratFSM.input_reason)
 async def process_reason_input(message: Message, state: FSMContext, i18n):
     if is_back_button(message.text, i18n): 
-   
         btn_select_user = KeyboardButton(
             text=i18n.get("btn-choose-user"), 
             request_users=KeyboardButtonRequestUsers(
@@ -238,9 +261,15 @@ async def process_reason_input(message: Message, state: FSMContext, i18n):
         await state.set_state(CongratFSM.choose_user)
         return
 
+    save(f"ВИЗАРД: Причина поздравления введена: {message.text[:20]}...")
     await state.update_data(target_reason=message.text)
     
     await show_style_selection(message, state, i18n)
+
+
+# ==========================================
+#            STEP 4: CHOOSE STYLE
+# ==========================================
 
 @router.message(CongratFSM.choose_style)
 async def process_style_choice(message: Message, state: FSMContext, i18n):
@@ -273,16 +302,25 @@ async def process_style_choice(message: Message, state: FSMContext, i18n):
     await prompt_template_choice(message, i18n, state)
 
 
+# ==========================================
+#         STEP 4.5: CUSTOM STYLE (OPTIONAL)
+# ==========================================
+
 @router.message(CongratFSM.custom_style)
 async def process_custom_style_input(message: Message, state: FSMContext, i18n):
     if is_back_button(message.text, i18n):
         await show_style_selection(message, state, i18n)
         return
 
+    save("ВИЗАРД: Пользователь ввел свой стиль")
     await state.update_data(target_style=message.text)
     
     await prompt_template_choice(message, i18n, state)
 
+
+# ==========================================
+#            STEP 5: CHOOSE TEMPLATE
+# ==========================================
 
 @router.message(CongratFSM.choose_template)
 async def process_template_choice(message: Message, state: FSMContext, i18n):
@@ -309,6 +347,10 @@ async def process_template_choice(message: Message, state: FSMContext, i18n):
     await state.set_state(CongratFSM.input_photo)
 
 
+# ==========================================
+#            STEP 6: INPUT PHOTO
+# ==========================================
+
 @router.message(CongratFSM.input_photo)
 async def process_photo_input(message: Message, state: FSMContext, i18n):
     if message.photo:
@@ -333,7 +375,7 @@ async def process_photo_input(message: Message, state: FSMContext, i18n):
         calendar = SimpleCalendar(locale=system_locale, show_alerts=True)
         markup = await calendar.start_calendar()
     except Exception as e:
-        save(f"Locale error: {e}, using default")
+        save(f"ОШИБКА ЛОКАЛИ ККАЛЕНДАРЯ: {e}, используется дефолтная")
         calendar = SimpleCalendar(locale="en_US.UTF-8", show_alerts=True)
         markup = await calendar.start_calendar()
     
