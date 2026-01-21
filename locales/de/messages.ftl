@@ -84,6 +84,8 @@ wait-ai-generating = ⏳ KI generiert den Glückwunsch... Das dauert ein paar Se
 wait-ai-regenerating = 🔄 Schreibe neu...
 
 ai-result-header = ✨ Hier ist das Ergebnis: Was machen wir als nächstes?
+
+    { $text }
 ai-new-result = ✨ Neuer Entwurf:
 
 btn-approve = ✅ Absenden
@@ -103,9 +105,10 @@ deleted_ok = ✅ Aufgabe gelöscht!
 del_error = Fehler beim Löschen.
 
 ### --- ПОВІДОМЛЕННЯ ТА НОТИФІКАЦІЇ ---
-notify-bot-kicked = 
-    ⚠️ Achtung!
-    Der Bot wurde aus der Gruppe "{$chat_title}" entfernt.
-    Ihre geplanten Grüße in dieser Gruppe wurden storniert.
+notify-bot-kicked = ⚠️ Der Bot wurde aus der Gruppe "{ $chat_title }" entfernt.
+    Alle geplanten Aufgaben wurden ins Archiv verschoben.
+    ⏳ Wichtig: Wenn der Bot nicht innerhalb von 10 Tagen wieder hinzugefügt wird, werden diese Aufgaben endgültig gelöscht. 
     
 success-created = ✅ Glückwunsch erfolgreich erstellt und в die Warteschlange eingereiht!
+archive_header = ⚠️ Archiviert (Bot entfernt):
+archive_note = (Wird in 10 Tagen gelöscht)

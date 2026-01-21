@@ -9,12 +9,16 @@ from fluentogram import TranslatorHub
 
 from database.methods import (
     get_tasks_by_user, 
+    get_canceled_tasks_by_user, 
     get_all_chats, 
     add_chat, 
     set_chat_language, 
     get_user_ids_from_chat_tasks, 
-    get_chat_language
+    get_chat_language,
+    move_task_to_cancel,   
+    get_tasks_by_chat     
 )
+
 from database.methods import delete_task
 from services.logger import save
 from keyboards.reply import get_main_menu
@@ -33,8 +37,15 @@ async def on_bot_removed_from_group(
     
     save(f"СОБЫТИЕ: Бот удален из группы '{chat_title}' (ID: {chat_id})")
 
-    user_ids = await get_user_ids_from_chat_tasks(chat_id)
+    tasks = await get_tasks_by_chat(chat_id)
+    if tasks:
+        save(f"АРХИВАЦИЯ: Найдено {len(tasks)} активных задач для отмены.")
+        for task in tasks:
+            await move_task_to_cancel(task.task_id)
+    else:
+        save("АРХИВАЦИЯ: Активных задач в этом чате не найдено.")
 
+    user_ids = await get_user_ids_from_chat_tasks(chat_id)
     if not user_ids:
         return
 
@@ -43,7 +54,6 @@ async def on_bot_removed_from_group(
     for user_id in user_ids:
         try:
             user_lang = await get_chat_language(user_id)
-            
             if not user_lang:
                 user_lang = "en"
 
@@ -53,12 +63,14 @@ async def on_bot_removed_from_group(
             
             if not text:
                 text = (f"⚠️ Bot was removed from group {chat_title}.\n"
-                        "Tasks cancelled.")
+                        f"🗑 {len(tasks)} tasks have been moved to archive.\n"
+                        f"⏳ <b>Important:</b> If the bot is not returned within 10 days, tasks will be deleted.")
 
-            await bot.send_message(chat_id=user_id, text=text)
+            await bot.send_message(chat_id=user_id, text=text, parse_mode="HTML")
             
         except Exception as e:
             save(f"ОШИБКА УВЕДОМЛЕНИЯ: Не удалось написать юзеру {user_id}: {e}")
+
 
 @router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
 async def language_selection(message: Message, state: FSMContext, i18n, _translator_hub: TranslatorHub):
@@ -101,30 +113,50 @@ async def cmd_check_my_tasks(message: Message, i18n):
     if not message.from_user:
         return
     
-    save(f"CMD_CHECK: Пользователь {message.from_user.id} запросил список задач")
-    
     user_id = message.from_user.id
-    tasks = await get_tasks_by_user(user_id)
+    save(f"CMD_CHECK: Пользователь {user_id} запросил список задач")
+    
+    active_tasks = await get_tasks_by_user(user_id)
+    canceled_tasks = await get_canceled_tasks_by_user(user_id)
 
-    if not tasks:
+    if not active_tasks and not canceled_tasks:
         await message.answer(i18n.get("no_planned"))
         return
 
-    header = f"📋 {i18n.get('list_header')}\n" 
-    lines = [header]
-    
-    for i, task in enumerate(tasks, start=1):
-        dt_str = task.send_datetime.strftime("%d.%m.%Y %H:%M")
-        
-        line = (
-            f"{task.target_name}\n"
-            f"   📅 {i18n.get('date_label')}:{dt_str}\n"
-            f"   🆔 {task.task_id}"
-        )
-        lines.append(line)
+    response_lines = []
 
-    lines.append("\n/del")
-    await message.answer("\n".join(lines), parse_mode="HTML")
+    if active_tasks:
+        header = f"📋 <b>{i18n.get('list_header') or 'Active Tasks:'}</b>"
+        response_lines.append(header)
+        
+        for i, task in enumerate(active_tasks, start=1):
+            dt_str = task.send_datetime.strftime("%d.%m.%Y %H:%M")
+            line = (
+                f"{i}. <b>{task.target_name}</b>\n"
+                f"   📅 {dt_str}\n"
+                f"   🆔 <code>{task.task_id}</code>"
+            )
+            response_lines.append(line)
+        response_lines.append("") 
+
+
+    if canceled_tasks:
+        archive_header = i18n.get("archive_header")
+        archive_note = i18n.get("archive_note") 
+        
+        response_lines.append(archive_header)
+        response_lines.append(archive_note)
+
+        for i, task in enumerate(canceled_tasks, start=1):
+            dt_str = task.send_datetime.strftime("%d.%m.%Y %H:%M")
+            line = (
+                f"🗑 <b>{task.target_name}</b>\n"
+                f"   📅 {dt_str} | ID: {task.task_id}"
+            )
+            response_lines.append(line)
+    
+    await message.answer("\n".join(response_lines), parse_mode="HTML")
+
 
 @router.message(Command("del"))
 @router.message(LocalizedText("delete")) 

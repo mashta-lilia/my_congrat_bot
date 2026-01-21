@@ -244,11 +244,32 @@ async def process_confirm(message: Message, state: FSMContext, i18n):
             ],
             resize_keyboard=True
         )
-        await message.answer(
-            i18n.get("ai-result-header", text=ai_text), 
-            reply_markup=keyboard,
-            parse_mode="HTML"
-        )
+        photo_id = data.get('target_photo')
+        
+        if photo_id:
+            try:
+                caption_text = ai_text[:1024] 
+                await message.answer_photo(
+                    photo=photo_id,
+                    caption=i18n.get("ai-result-header", text=caption_text), 
+                    reply_markup=keyboard,
+                    parse_mode="HTML"
+                )
+            except Exception as e:
+                save(f"ОШИБКА ОТПРАВКИ ФОТО: {e}")
+
+                await message.answer(
+                    i18n.get("ai-result-header", text=ai_text), 
+                    reply_markup=keyboard,
+                    parse_mode="HTML"
+                )
+        else:
+
+            await message.answer(
+                i18n.get("ai-result-header", text=ai_text), 
+                reply_markup=keyboard,
+                parse_mode="HTML"
+            )
         
         await state.set_state(CongratFSM.wait_for_ai_approval)
     else:
@@ -294,10 +315,28 @@ async def process_ai_decision(message: Message, state: FSMContext, i18n):
 
         await state.update_data(final_generated_text=ai_text)
         
-        await message.answer(
-            i18n.get("ai-new-result", text=ai_text), 
-            parse_mode="HTML"
-        )
+        photo_id = data.get('target_photo')
+        
+        if photo_id:
+             try:
+                caption_text = ai_text[:1024]
+                await message.answer_photo(
+                    photo=photo_id,
+                    caption=i18n.get("ai-new-result", text=caption_text),
+                    parse_mode="HTML"
+                )
+             except Exception as e:
+                save(f"ОШИБКА ОТПРАВКИ ФОТО (REGEN): {e}")
+                await message.answer(
+                    i18n.get("ai-new-result", text=ai_text), 
+                    parse_mode="HTML"
+                )
+        else:
+            await message.answer(
+                i18n.get("ai-new-result", text=ai_text), 
+                parse_mode="HTML"
+            )
+
         return
 
     if text == btn_approve:

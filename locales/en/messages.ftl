@@ -84,6 +84,8 @@ wait-ai-generating = ⏳ AI is generating the congratulation... This will take a
 wait-ai-regenerating = 🔄 Rewriting...
 
 ai-result-header = ✨ Here is the result: What should we do next?
+
+    { $text }
 ai-new-result = ✨ New draft:
 
 btn-approve = ✅ Approve & Send
@@ -103,9 +105,9 @@ deleted_ok = ✅ Task deleted!
 del_error = Error while deleting.
 
 ### --- NOTIFICATIONS ---
-notify-bot-kicked = 
-    ⚠️ Attention!
-    The bot was removed from the group "{$chat_title}".
-    Your planned greetings in this group have been cancelled.
-    
+notify-bot-kicked = ⚠️ The bot was removed from the group "{ $chat_title }".
+    All pending tasks have been moved to the archive.
+    ⏳ Important: If the bot is not returned to the group within 10 days, these tasks will be permanently deleted.
 success-created = ✅ Greeting successfully created and added to the queue!
+archive_header = ⚠️ Archived (Bot removed):
+archive_note = (Will be deleted in 10 days)
