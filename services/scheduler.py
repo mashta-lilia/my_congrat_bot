@@ -9,7 +9,6 @@ async def start_scheduler(bot: Bot):
     while True:
         try:
             tasks = await get_pending_tasks()
-
             for task in tasks:
                 chat_id = task['chat_id']
                 text_to_send = task['generated_text']
@@ -18,11 +17,11 @@ async def start_scheduler(bot: Bot):
                 try:
                     await bot.send_message(chat_id, text_to_send)
                     save(f"📤 Notification sent to chat {chat_id} (Task {task_id}).")
-                    
                     await delete_task(task_id)
                     
                 except Exception as e:
                     save(f"❌ Failed to send message to {chat_id} (Task {task_id}): {e}")
+                    await delete_task(task_id)
 
             await clean_old_canceled_tasks()
             

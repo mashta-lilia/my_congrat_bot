@@ -166,6 +166,24 @@ async def get_pending_tasks():
     except Exception as e:
         save(f"⚠️ Error getting pending tasks: {e}")
         return []
+        
+async def get_days_until_deletion(task_id):
+    try:
+        async with async_session() as session:
+            stmt = select(CanceledTask.canceled_at).where(CanceledTask.task_id == task_id)
+            result = await session.execute(stmt)
+            canceled_at = result.scalar_one_or_none()
+
+            if canceled_at:
+                deletion_date = canceled_at + timedelta(days=10)
+                remaining = deletion_date - datetime.now()
+                return max(0, remaining.days)
+            
+            return None
+
+    except Exception as e:
+        print(f"❌ Error calculating time left for {task_id}: {e}")
+        return None
 
 async def add_chat(chat_id: int, title: str):
     try:
