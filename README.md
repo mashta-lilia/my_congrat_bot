@@ -1,54 +1,87 @@
-# 🤖 AI Birthday Congratulation Bot
+# 🤖 AI Congratulation Bot
 
-Telegram-бот для автоматических поздравлений с днем рождения. Бот использует AI для генерации уникальных текстов поздравлений, позволяет сохранять даты и автоматически рассылает сообщения в нужное время.
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=for-the-badge&logo=python)
+![Aiogram](https://img.shields.io/badge/Aiogram-3.x-2ca5e0?style=for-the-badge&logo=telegram)
+![Docker](https://img.shields.io/badge/Docker-Enabled-2496ed?style=for-the-badge&logo=docker)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-SQLAlchemy-336791?style=for-the-badge&logo=postgresql)
 
-## ✨ Основные возможности
+**AI Congratulation Bot** — это асинхронный Telegram-бот, который автоматизирует процесс поздравлений. Он не просто напоминает о датах, но и использует искусственный интеллект для генерации уникальных, персонализированных текстов поздравлений.
 
-* **Умные поздравления:** Интеграция с AI API для генерации персонализированных текстов (не шаблонные фразы, а уникальный контент).
-* **Планировщик задач:** Использование `APScheduler` для точной отправки сообщений в заданное время.
-* **Управление базой данных:** Хранение пользователей и дат через `SQLAlchemy` (ORM).
-* **FSM (Finite State Machine):** Удобный пошаговый интерфейс для ввода данных пользователем.
-* **Контейнеризация:** Полная поддержка `Docker` и `Docker Compose` для быстрого развертывания.
+Проект разработан с упором на современные практики Python-разработки: асинхронность, контейнеризация и чистая архитектура.
+
+---
+
+## ⚡ Функционал
+
+* 🧠 **AI-генерация:** Интеграция с LLM для создания уникальных поздравлений (не шаблонные фразы).
+* 📅 **Планировщик:** Использование **APScheduler** для точной отправки сообщений в заданный день и час.
+* 🗄 **База данных:** Хранение пользователей и событий через **SQLAlchemy** (ORM).
+* 🔄 **FSM (Машина состояний):** Удобный пошаговый интерфейс для добавления дней рождения.
+* 🐳 **Docker:** Полная поддержка Docker и Docker Compose для быстрого деплоя.
 
 ## 🛠 Технический стек
 
-* **Язык:** Python 3.10+
-* **Фреймворк:** aiogram 3.x (Asynchronous)
-* **База данных:** PostgreSQL / SQLite (via SQLAlchemy)
-* **Планировщик:** APScheduler
+* **Core:** Python 3.11, `asyncio`
+* **Framework:** `aiogram 3.x`
+* **Database:** PostgreSQL / SQLite + `SQLAlchemy` (Async) + `Alembic` (Migrations)
+* **Scheduling:** `APScheduler`
 * **DevOps:** Docker, Docker Compose
+* **AI Integration:** OpenAI API / Anthropic / Custom LLM API
 
 ## 🚀 Установка и запуск
 
-### Предварительные требования
-* Docker & Docker Compose
+### Вариант 1: Запуск через Docker (Рекомендуется)
 
-### Запуск через Docker (Рекомендуется)
+Это самый быстрый способ развернуть бота.
 
 1.  **Клонируйте репозиторий:**
     ```bash
-    git clone [https://github.com/your-username/my_congrat_bot.git](https://github.com/your-username/my_congrat_bot.git)
+    git clone [https://github.com/YOUR_USERNAME/my_congrat_bot.git](https://github.com/YOUR_USERNAME/my_congrat_bot.git)
     cd my_congrat_bot
     ```
 
-2.  **Создайте файл `.env`** на основе `.env.example`:
-    ```bash
-    BOT_TOKEN=your_telegram_bot_token
-    DB_URL=postgresql+asyncpg://user:pass@db/dbname
-    AI_API_KEY=your_ai_api_key
+2.  **Настройте переменные окружения:**
+    Переименуйте `.env.example` в `.env` и укажите свои данные:
+    ```env
+    BOT_TOKEN=ващ_токен_от_botfather
+    DB_USER=postgres
+    DB_PASS=postgres
+    DB_NAME=postgres
+    DB_HOST=db
+    AI_API_KEY=ваш_ключ_api
     ```
 
-3.  **Запустите проект:**
+3.  **Запустите контейнеры:**
     ```bash
     docker-compose up --build -d
     ```
 
+### Вариант 2: Локальный запуск (без Docker)
+
+1.  Создайте виртуальное окружение:
+    ```bash
+    python -m venv venv
+    source venv/bin/activate  # Для Windows: venv\Scripts\activate
+    ```
+2.  Установите зависимости:
+    ```bash
+    pip install -r requirements.txt
+    ```
+3.  Запустите бота:
+    ```bash
+    python main.py
+    ```
+
 ## 📂 Структура проекта
 
-* `/handlers` - Обработчики команд и состояний (FSM).
-* `/database` - Модели SQLAlchemy и миграции.
-* `/services` - Логика взаимодействия с AI и планировщиком.
-* `/middlewares` - Промежуточное ПО для логирования и проверок.
-
----
-*Project developed by Student of KNU Faculty of Computer Science and Cybernetics.*
+```text
+├── bot.py             # Точка входа (Entry point)
+├── Dockerfile         # Инструкции для сборки образа
+├── docker-compose.yml # Оркестрация контейнеров
+├── requirements.txt   # Зависимости
+├── .env               # Конфигурация (не комитится в репо!)
+├── handlers/          # Обработчики команд и состояний (FSM)
+├── keyboards/         # Инлайн и текстовые клавиатуры
+├── database/          # Модели SQLAlchemy и подключение к БД
+├── services/          # Бизнес-логика (Scheduler, AI request)
+└── middlewares/       # Промежуточные слои (Logging, Throttling)
