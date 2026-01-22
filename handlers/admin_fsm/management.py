@@ -27,7 +27,6 @@ from keyboards.reply import get_main_menu
 from .utils import LocalizedText
 
 router = Router()
-
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=(KICKED | LEFT)))
 async def on_bot_removed_from_group(
     event: ChatMemberUpdated, 
@@ -40,39 +39,90 @@ async def on_bot_removed_from_group(
     save(f"СОБЫТИЕ: Бот удален из группы '{chat_title}' (ID: {chat_id})")
 
     tasks = await get_tasks_by_chat(chat_id)
-    user_ids = await get_user_ids_from_chat_tasks(chat_id)
 
-    if tasks:
-        save(f"АРХИВАЦИЯ: Найдено {len(tasks)} активных задач для отмены.")
-        for task in tasks:
-            await move_task_to_cancel(task.task_id)
-    else:
-        save("АРХИВАЦИЯ: Активных задач в этом чате не найдено.")
-
-    if not user_ids:
+    if not tasks:
+        save("АРХИВАЦИЯ: Активных задач в этом чате не найдено. Уведомлять некого.")
         return
 
-    save(f"СОБЫТИЕ: Пытаемся уведомить {len(user_ids)} пользователей об отмене задач...")
+    user_ids = set(task.user_id for task in tasks)
+    
+    save(f"АРХИВАЦИЯ: Найдено {len(tasks)} задач. Пользователей для уведомления: {len(user_ids)}")
+
+    for task in tasks:
+        await move_task_to_cancel(task.task_id)
 
     for user_id in user_ids:
         try:
-            user_lang = await get_chat_language(user_id)
-            if not user_lang:
-                user_lang = "en"
-
+            user_lang = await get_chat_language(user_id) or "en"
             i18n = _translator_hub.get_translator_by_locale(user_lang)
         
             text = i18n.get("notify-bot-kicked", chat_title=chat_title)
-            
             if not text:
                 text = (f"⚠️ Bot was removed from group {chat_title}.\n"
-                        f"🗑 {len(tasks)} tasks have been moved to archive.\n"
-                        f"⏳ <b>Important:</b> If the bot is not returned within 10 days, tasks will be deleted.")
+                        f"🗑 {len(tasks)} tasks have been moved to archive.")
 
             await bot.send_message(chat_id=user_id, text=text, parse_mode="HTML")
             
         except Exception as e:
-            save(f"ОШИБКА УВЕДОМЛЕНИЯ: Не удалось написать юзеру {user_id}: {e}")
+            save(f"ОШИБКА УВЕДОМЛЕНИЯ пользователя {user_id}: {e}")
+
+
+@router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
+async def on_bot_joined(
+    event: ChatMemberUpdated, 
+    bot: Bot,
+    _translator_hub: TranslatorHub
+):
+    chat_id = event.chat.id
+    chat_title = event.chat.title or "Unknown"
+
+    try:
+        await add_chat(chat_id, chat_title)
+        save(f"СОБЫТИЕ: Бот добавлен в группу '{chat_title}' (ID: {chat_id})")
+    except Exception as e:
+        save(f"ОШИБКА БД (add_chat): {e}")
+
+    try:
+        archived_tasks = await get_canceled_tasks_by_chat(chat_id)
+        
+        if archived_tasks:
+            save(f"ВОССТАНОВЛЕНИЕ: Найдено {len(archived_tasks)} задач в архиве.")
+
+            user_tasks_count = {}
+            
+            restored_total = 0
+
+            for task in archived_tasks:
+                success = await restore_task_from_archive(task.task_id)
+                if success:
+                    restored_total += 1
+                    user_tasks_count[task.user_id] = user_tasks_count.get(task.user_id, 0) + 1
+            
+            save(f"ВОССТАНОВЛЕНИЕ: Всего восстановлено {restored_total} задач.")
+
+            for user_id, count in user_tasks_count.items():
+                try:
+                    user_lang = await get_chat_language(user_id) or "en"
+                    i18n = _translator_hub.get_translator_by_locale(user_lang)
+
+                    msg_text = i18n.get("notify-tasks-restored", count=count, chat_title=chat_title)
+                    if not msg_text:
+                        msg_text = f"✅ Bot returned to {chat_title}! Restored {count} tasks."
+
+                    await bot.send_message(chat_id=user_id, text=msg_text, parse_mode="HTML")
+                except Exception as e:
+                    save(f"ОШИБКА УВЕДОМЛЕНИЯ (RESTORE) user {user_id}: {e}")
+
+    except Exception as e:
+        save(f"ОШИБКА В ЛОГИКЕ ВОССТАНОВЛЕНИЯ: {e}")
+
+    if event.bot:
+        try:
+            i18n_group = _translator_hub.get_translator_by_locale("en") 
+            welcome_text = i18n_group.get("bot-welcome-group") or "Hello! I am ready to work."
+            await bot.send_message(chat_id=chat_id, text=welcome_text)
+        except Exception as e:
+            save(f"ОШИБКА ПРИВЕТСТВИЯ: {e}")
 
 
 @router.message(F.text.in_(["🇺🇦 Українська", "🇺🇸 English", "🇩🇪 Deutsch"]))
@@ -263,69 +313,6 @@ async def cmd_check_db(message: Message):
     except Exception as e:
         await message.answer(f"Error reading DB: {e}")
         save(f"ОШИБКА БД (/chats): {e}")
-
-
-@router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
-async def on_bot_joined(
-    event: ChatMemberUpdated, 
-    bot: Bot,
-    _translator_hub: TranslatorHub
-):
-    chat_id = event.chat.id
-    chat_title = event.chat.title or "Unknown"
-
-    try:
-        await add_chat(chat_id, chat_title)
-        save(f"СОБЫТИЕ: Бот добавлен в новую группу '{chat_title}' (ID: {chat_id})")
-    except Exception as e:
-        save(f"ОШИБКА БД (add_chat): {e}")
-
-    restored_count = 0
-    users_to_notify = set()
-
-    try:
-        archived_tasks = await get_canceled_tasks_by_chat(chat_id)
-        
-        if archived_tasks:
-            save(f"ВОССТАНОВЛЕНИЕ: Найдено {len(archived_tasks)} задач в архиве для '{chat_title}'")
-            
-            for task in archived_tasks:
-                success = await restore_task_from_archive(task.task_id)
-                if success:
-                    restored_count += 1
-                    users_to_notify.add(task.user_id) 
-            
-            save(f"ВОССТАНОВЛЕНИЕ: Успешно восстановлено {restored_count} задач.")
-    except Exception as e:
-        save(f"ОШИБКА ВОССТАНОВЛЕНИЯ ЗАДАЧ: {e}")
-
-    if users_to_notify:
-        for user_id in users_to_notify:
-            try:
-                user_lang = await get_chat_language(user_id)
-                if not user_lang:
-                    user_lang = "en"
-                
-                i18n = _translator_hub.get_translator_by_locale(user_lang)
-
-                msg_text = i18n.get("notify-tasks-restored", count=restored_count, chat_title=chat_title)
-                if not msg_text:
-                    msg_text = (f"✅ Bot returned to <b>{chat_title}</b>!\n"
-                                f"♻️ Your {restored_count} scheduled tasks have been restored.")
-
-                await bot.send_message(chat_id=user_id, text=msg_text, parse_mode="HTML")
-            except Exception as e:
-                save(f"ОШИБКА УВЕДОМЛЕНИЯ (RESTORE) user {user_id}: {e}")
-
-    if event.bot:
-        try:
-            chat_lang = "en" 
-            i18n_group = _translator_hub.get_translator_by_locale(chat_lang)
-            welcome_text = i18n_group.get("bot-welcome-group") or "Hello! I am ready to work again."
-            
-            await event.bot.send_message(chat_id=chat_id, text=welcome_text)
-        except Exception as e:
-            save(f"ОШИБКА ПРИВЕТСТВИЯ В ГРУППЕ: {e}")
 
 @router.message(F.text)
 async def handle_unexpected_text(message: Message, i18n):
