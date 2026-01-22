@@ -16,7 +16,9 @@ from database.methods import (
     get_user_ids_from_chat_tasks, 
     get_chat_language,
     move_task_to_cancel,   
-    get_tasks_by_chat     
+    get_tasks_by_chat,
+    get_canceled_tasks_by_chat,   
+    restore_task_from_archive
 )
 
 from database.methods import delete_task
@@ -38,6 +40,8 @@ async def on_bot_removed_from_group(
     save(f"СОБЫТИЕ: Бот удален из группы '{chat_title}' (ID: {chat_id})")
 
     tasks = await get_tasks_by_chat(chat_id)
+    user_ids = await get_user_ids_from_chat_tasks(chat_id)
+
     if tasks:
         save(f"АРХИВАЦИЯ: Найдено {len(tasks)} активных задач для отмены.")
         for task in tasks:
@@ -45,7 +49,6 @@ async def on_bot_removed_from_group(
     else:
         save("АРХИВАЦИЯ: Активных задач в этом чате не найдено.")
 
-    user_ids = await get_user_ids_from_chat_tasks(chat_id)
     if not user_ids:
         return
 
@@ -263,15 +266,66 @@ async def cmd_check_db(message: Message):
 
 
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
-async def on_bot_joined(event: ChatMemberUpdated):
+async def on_bot_joined(
+    event: ChatMemberUpdated, 
+    bot: Bot,
+    _translator_hub: TranslatorHub
+):
+    chat_id = event.chat.id
+    chat_title = event.chat.title or "Unknown"
+
     try:
-        await add_chat(event.chat.id, event.chat.title or "Unknown")
-        save(f"СОБЫТИЕ: Бот добавлен в новую группу '{event.chat.title}' (ID: {event.chat.id})")
+        await add_chat(chat_id, chat_title)
+        save(f"СОБЫТИЕ: Бот добавлен в новую группу '{chat_title}' (ID: {chat_id})")
     except Exception as e:
         save(f"ОШИБКА БД (add_chat): {e}")
 
+    restored_count = 0
+    users_to_notify = set()
+
+    try:
+        archived_tasks = await get_canceled_tasks_by_chat(chat_id)
+        
+        if archived_tasks:
+            save(f"ВОССТАНОВЛЕНИЕ: Найдено {len(archived_tasks)} задач в архиве для '{chat_title}'")
+            
+            for task in archived_tasks:
+                success = await restore_task_from_archive(task.task_id)
+                if success:
+                    restored_count += 1
+                    users_to_notify.add(task.user_id) 
+            
+            save(f"ВОССТАНОВЛЕНИЕ: Успешно восстановлено {restored_count} задач.")
+    except Exception as e:
+        save(f"ОШИБКА ВОССТАНОВЛЕНИЯ ЗАДАЧ: {e}")
+
+    if users_to_notify:
+        for user_id in users_to_notify:
+            try:
+                user_lang = await get_chat_language(user_id)
+                if not user_lang:
+                    user_lang = "en"
+                
+                i18n = _translator_hub.get_translator_by_locale(user_lang)
+
+                msg_text = i18n.get("notify-tasks-restored", count=restored_count, chat_title=chat_title)
+                if not msg_text:
+                    msg_text = (f"✅ Bot returned to <b>{chat_title}</b>!\n"
+                                f"♻️ Your {restored_count} scheduled tasks have been restored.")
+
+                await bot.send_message(chat_id=user_id, text=msg_text, parse_mode="HTML")
+            except Exception as e:
+                save(f"ОШИБКА УВЕДОМЛЕНИЯ (RESTORE) user {user_id}: {e}")
+
     if event.bot:
-        await event.bot.send_message(chat_id=event.chat.id, text="Hello! I am ready to work.")
+        try:
+            chat_lang = "en" 
+            i18n_group = _translator_hub.get_translator_by_locale(chat_lang)
+            welcome_text = i18n_group.get("bot-welcome-group") or "Hello! I am ready to work again."
+            
+            await event.bot.send_message(chat_id=chat_id, text=welcome_text)
+        except Exception as e:
+            save(f"ОШИБКА ПРИВЕТСТВИЯ В ГРУППЕ: {e}")
 
 @router.message(F.text)
 async def handle_unexpected_text(message: Message, i18n):

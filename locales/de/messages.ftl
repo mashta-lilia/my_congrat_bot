@@ -113,3 +113,8 @@ notify-bot-kicked = ⚠️ Der Bot wurde aus der Gruppe "{ $chat_title }" entfer
 success-created = ✅ Glückwunsch erfolgreich erstellt und в die Warteschlange eingereiht!
 archive_header = ⚠️ Archiviert (Bot entfernt):
 archive_note = (Wird in 10 Tagen gelöscht)
+
+notify-tasks-restored = ✅ Der Bot ist in die Gruppe "{ $chat_title }" zurückgekehrt!
+    ♻️ Ihre Aufgaben ({ $count }) wurden erfolgreich aus dem Archiv wiederhergestellt.
+
+bot-welcome-group = Hallo zusammen! Ich bin wieder da und bereit zu arbeiten. 🫡
