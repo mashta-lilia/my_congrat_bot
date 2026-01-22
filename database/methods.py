@@ -117,6 +117,7 @@ async def delete_task(task_id):
         save(f"❌ Error when deleting task {task_id}: {e}")
         return False
 
+
 async def add_congratulation_task(chat_id, user_id, target_name, send_dt, generated_text="", template="") -> tuple[bool, str]:
     try:
         async with async_session() as session:
