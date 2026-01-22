@@ -88,6 +88,8 @@ ai-result-header = ✨ Here is the result: What should we do next?
     { $text }
 ai-new-result = ✨ New draft:
 
+    { $text }
+
 btn-approve = ✅ Approve & Send
 btn-regenerate = 🔄 Regenerate
 confirm-back-label = You went back. Is everything correct?

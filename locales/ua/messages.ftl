@@ -88,6 +88,8 @@ ai-result-header = ✨ Ось що вийшло: Що робимо далі?
     { $text }
 ai-new-result = ✨ Новий варіант:
 
+    { $text }
+
 btn-approve = ✅ Відправити
 btn-regenerate = 🔄 Інший варіант
 confirm-back-label = Повернулися назад. Перевірте дані ще раз. Все вірно?

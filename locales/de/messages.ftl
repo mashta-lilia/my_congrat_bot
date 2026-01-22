@@ -87,6 +87,7 @@ ai-result-header = ✨ Hier ist das Ergebnis: Was machen wir als nächstes?
 
     { $text }
 ai-new-result = ✨ Neuer Entwurf:
+    { $text }
 
 btn-approve = ✅ Absenden
 btn-regenerate = 🔄 Neu generieren
