@@ -339,20 +339,7 @@ async def get_tasks_by_chat(chat_id: int):
         save(f"❌ Ошибка получения задач чата {chat_id}: {e}")
         return []
     
-async def get_canceled_tasks_by_user(user_id: int):
-    try:
-        async with async_session() as session:
-            stmt = select(CanceledTask).where(
-                CanceledTask.user_id == user_id
-            ).order_by(CanceledTask.send_datetime)
-            
-            result = await session.execute(stmt)
-            tasks = result.scalars().all()
-            return tasks
-    except Exception as e:
-        save(f"❌ Ошибка получения архивных задач для {user_id}: {e}")
-        return []
-    
+
 async def get_canceled_tasks_by_chat(chat_id: int):
     try:
         async with async_session() as session:
@@ -368,4 +355,3 @@ async def get_canceled_tasks_by_chat(chat_id: int):
     except Exception as e:
         save(f"❌ Error getting archived tasks for chat {chat_id}: {e}")
         return []
-
