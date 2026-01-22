@@ -315,6 +315,19 @@ async def process_ai_decision(message: Message, state: FSMContext, i18n):
 
         await state.update_data(final_generated_text=ai_text)
         
+        btn_approve = KeyboardButton(text=i18n.get("btn-approve"))
+        btn_regen_btn = KeyboardButton(text=i18n.get("btn-regenerate")) 
+        btn_back = KeyboardButton(text=i18n.get("btn-back"))
+
+        keyboard = ReplyKeyboardMarkup(
+            keyboard=[
+                [btn_approve],
+                [btn_regen_btn],
+                [btn_back]
+            ],
+            resize_keyboard=True
+        )
+
         photo_id = data.get('target_photo')
         
         if photo_id:
@@ -323,18 +336,21 @@ async def process_ai_decision(message: Message, state: FSMContext, i18n):
                 await message.answer_photo(
                     photo=photo_id,
                     caption=i18n.get("ai-new-result", text=caption_text),
-                    parse_mode="HTML"
+                    parse_mode="HTML",
+                    reply_markup=keyboard
                 )
              except Exception as e:
                 save(f"ОШИБКА ОТПРАВКИ ФОТО (REGEN): {e}")
                 await message.answer(
                     i18n.get("ai-new-result", text=ai_text), 
-                    parse_mode="HTML"
+                    parse_mode="HTML",
+                    reply_markup=keyboard
                 )
         else:
             await message.answer(
                 i18n.get("ai-new-result", text=ai_text), 
-                parse_mode="HTML"
+                parse_mode="HTML",
+                reply_markup=keyboard
             )
 
         return
