@@ -100,11 +100,18 @@ async def delete_task(task_id):
             if task_to_delete:
                 await session.delete(task_to_delete)
                 await session.commit() 
-                save(f"✅ Task {task_id} permanently deleted.")
+                save(f"✅ Active Task {task_id} permanently deleted.")
                 return True
-            else:
-                save(f"⚠️ Task {task_id} not found for deletion.")
-                return False
+            
+            canceled_to_delete = await session.get(CanceledTask, task_id)
+            if canceled_to_delete:
+                await session.delete(canceled_to_delete)
+                await session.commit()
+                save(f"✅ Archived Task {task_id} permanently deleted.")
+                return True
+
+            save(f"⚠️ Task {task_id} not found in Active or Archive for deletion.")
+            return False
             
     except Exception as e:
         save(f"❌ Error when deleting task {task_id}: {e}")

@@ -164,24 +164,50 @@ async def cmd_delete_my_tasks(message: Message, i18n):
     if not message.from_user:
         return
 
-    save(f"CMD_DEL: Пользователь {message.from_user.id} открыл меню удаления")
+    user_id = message.from_user.id
+    save(f"CMD_DEL: Пользователь {user_id} открыл меню удаления")
 
-    tasks = await get_tasks_by_user(message.from_user.id)
+    # Fetch both active and canceled tasks
+    active_tasks = await get_tasks_by_user(user_id)
+    canceled_tasks = await get_canceled_tasks_by_user(user_id)
 
-    if not tasks:
+    if not active_tasks and not canceled_tasks:
         await message.answer(i18n.get("no_active_del"))
         return
 
     builder = InlineKeyboardBuilder()
 
-    for task in tasks:
-        dt_str = task.send_datetime.strftime("%d.%m %H:%M")
-        btn_text = f"❌ {task.target_name[:10]}... | {dt_str}"
-        builder.row(InlineKeyboardButton(text=btn_text, callback_data=f"del_task_{task.task_id}"))
+    # -- Active Tasks --
+    if active_tasks:
+        # Header (Active)
+        header_text = f"📋 {i18n.get('list_header') or 'Active'}"
+        builder.row(InlineKeyboardButton(text=header_text, callback_data="ignore_click"))
+        
+        for task in active_tasks:
+            dt_str = task.send_datetime.strftime("%d.%m %H:%M")
+            btn_text = f"🟢 {task.target_name[:10]}... | {dt_str}"
+            builder.row(InlineKeyboardButton(text=btn_text, callback_data=f"del_task_{task.task_id}"))
+
+    # -- Archive Tasks --
+    if canceled_tasks:
+        # Header (Archive)
+        archive_header = f"🗑 {i18n.get('archive_header') or 'Archive'}"
+        builder.row(InlineKeyboardButton(text=archive_header, callback_data="ignore_click"))
+
+        for task in canceled_tasks:
+            dt_str = task.send_datetime.strftime("%d.%m %H:%M")
+            btn_text = f"📦 {task.target_name[:10]}... | {dt_str}"
+            builder.row(InlineKeyboardButton(text=btn_text, callback_data=f"del_task_{task.task_id}"))
 
     builder.row(InlineKeyboardButton(text=i18n.get("btn-cancel"), callback_data="cancel_del"))
     
     await message.answer(i18n.get("click_del"), reply_markup=builder.as_markup())
+
+
+@router.callback_query(F.data == "ignore_click")
+async def process_ignore_click(callback: CallbackQuery):
+    """Handles clicks on header buttons to prevent clock icon sticking."""
+    await callback.answer()
 
 
 @router.callback_query(F.data.startswith("del_task_"))
@@ -196,6 +222,7 @@ async def process_delete(callback: CallbackQuery, i18n):
         await callback.answer("Error parsing ID")
         return
 
+    # delete_task now handles both Task and CanceledTask
     is_deleted = await delete_task(task_id)
 
     if callback.message and isinstance(callback.message, Message):
@@ -207,6 +234,14 @@ async def process_delete(callback: CallbackQuery, i18n):
             await callback.message.edit_text(i18n.get("del_error"))
             
     await callback.answer()
+
+@router.callback_query(F.data == "cancel_del")
+async def process_cancel_del(callback: CallbackQuery, i18n):
+    try:
+        await callback.message.delete()
+    except:
+        pass
+    await callback.answer(i18n.get("cancelled"))
 
 @router.message(Command("chats"))
 async def cmd_check_db(message: Message):
