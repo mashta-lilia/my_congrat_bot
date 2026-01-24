@@ -75,10 +75,18 @@ This is the fastest way to deploy the bot.
 ## 📂 Project Structure
 
 ```text
-├── bot.py             # Entry point
+├── main.py             # Entry point
 ├── Dockerfile         # Image build instructions
 ├── docker-compose.yml # Container orchestration
 ├── requirements.txt   # Dependencies
+├── venv/
+├── data/              # Your DB and log file (created auto)
+├── assets/
+├── locales/
+├──.dockerignore
+├──.gitignore
+├── utils/
+├── config.py
 ├── .env               # Configuration (do not commit to repo!)
 ├── handlers/          # Command and state handlers (FSM)
 ├── keyboards/         # Inline and text keyboards
