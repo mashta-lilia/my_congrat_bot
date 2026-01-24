@@ -12,3 +12,4 @@ bot.db
 .vscode
 .idea
 *.pyc
+.dockerignore
