@@ -5,21 +5,21 @@
 ![Docker](https://img.shields.io/badge/Docker-Enabled-2496ed?style=for-the-badge&logo=docker)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-SQLAlchemy-336791?style=for-the-badge&logo=postgresql)
 
-**AI Congratulation Bot** — это асинхронный Telegram-бот, который автоматизирует процесс поздравлений. Он не просто напоминает о датах, но и использует искусственный интеллект для генерации уникальных, персонализированных текстов поздравлений.
+**AI Congratulation Bot** is an asynchronous Telegram bot designed to automate the congratulation process. It goes beyond simple date reminders by utilizing artificial intelligence to generate unique, personalized congratulatory messages.
 
-Проект разработан с упором на современные практики Python-разработки: асинхронность, контейнеризация и чистая архитектура.
+The project is built with a focus on modern Python development practices: asynchrony, containerization, and clean architecture.
 
 ---
 
-## ⚡ Функционал
+## ⚡ Features
 
-* 🧠 **AI-генерация:** Интеграция с LLM для создания уникальных поздравлений (не шаблонные фразы).
-* 📅 **Планировщик:** Использование **APScheduler** для точной отправки сообщений в заданный день и час.
-* 🗄 **База данных:** Хранение пользователей и событий через **SQLAlchemy** (ORM).
-* 🔄 **FSM (Машина состояний):** Удобный пошаговый интерфейс для добавления дней рождения.
-* 🐳 **Docker:** Полная поддержка Docker и Docker Compose для быстрого деплоя.
+* 🧠 **AI Generation:** Integration with LLMs to create unique messages (no generic template phrases).
+* 📅 **Scheduler:** Uses **APScheduler** for precise message delivery on specific days and times.
+* 🗄 **Database:** User and event storage via **SQLAlchemy** (ORM).
+* 🔄 **FSM (Finite State Machine):** A convenient, step-by-step interface for adding birthdays/events.
+* 🐳 **Docker:** Full Docker and Docker Compose support for quick deployment.
 
-## 🛠 Технический стек
+## 🛠 Tech Stack
 
 * **Core:** Python 3.11, `asyncio`
 * **Framework:** `aiogram 3.x`
@@ -28,60 +28,60 @@
 * **DevOps:** Docker, Docker Compose
 * **AI Integration:** OpenAI API / Anthropic / Custom LLM API
 
-## 🚀 Установка и запуск
+## 🚀 Installation and Setup
 
-### Вариант 1: Запуск через Docker (Рекомендуется)
+### Option 1: Docker (Recommended)
 
-Это самый быстрый способ развернуть бота.
+This is the fastest way to deploy the bot.
 
-1.  **Клонируйте репозиторий:**
+1.  **Clone the repository:**
     ```bash
     git clone [https://github.com/YOUR_USERNAME/my_congrat_bot.git](https://github.com/YOUR_USERNAME/my_congrat_bot.git)
     cd my_congrat_bot
     ```
 
-2.  **Настройте переменные окружения:**
-    Переименуйте `.env.example` в `.env` и укажите свои данные:
+2.  **Configure environment variables:**
+    Rename `.env.example` to `.env` and fill in your details:
     ```env
-    BOT_TOKEN=ващ_токен_от_botfather
+    BOT_TOKEN=your_token_from_botfather
     DB_USER=postgres
     DB_PASS=postgres
     DB_NAME=postgres
     DB_HOST=db
-    AI_API_KEY=ваш_ключ_api
+    AI_API_KEY=your_api_key
     ```
 
-3.  **Запустите контейнеры:**
+3.  **Start the containers:**
     ```bash
     docker-compose up --build -d
     ```
 
-### Вариант 2: Локальный запуск (без Docker)
+### Option 2: Local Run (without Docker)
 
-1.  Создайте виртуальное окружение:
+1.  **Create a virtual environment:**
     ```bash
     python -m venv venv
-    source venv/bin/activate  # Для Windows: venv\Scripts\activate
+    source venv/bin/activate  # For Windows: venv\Scripts\activate
     ```
-2.  Установите зависимости:
+2.  **Install dependencies:**
     ```bash
     pip install -r requirements.txt
     ```
-3.  Запустите бота:
+3.  **Run the bot:**
     ```bash
     python main.py
     ```
 
-## 📂 Структура проекта
+## 📂 Project Structure
 
 ```text
-├── bot.py             # Точка входа (Entry point)
-├── Dockerfile         # Инструкции для сборки образа
-├── docker-compose.yml # Оркестрация контейнеров
-├── requirements.txt   # Зависимости
-├── .env               # Конфигурация (не комитится в репо!)
-├── handlers/          # Обработчики команд и состояний (FSM)
-├── keyboards/         # Инлайн и текстовые клавиатуры
-├── database/          # Модели SQLAlchemy и подключение к БД
-├── services/          # Бизнес-логика (Scheduler, AI request)
-└── middlewares/       # Промежуточные слои (Logging, Throttling)
+├── bot.py             # Entry point
+├── Dockerfile         # Image build instructions
+├── docker-compose.yml # Container orchestration
+├── requirements.txt   # Dependencies
+├── .env               # Configuration (do not commit to repo!)
+├── handlers/          # Command and state handlers (FSM)
+├── keyboards/         # Inline and text keyboards
+├── database/          # SQLAlchemy models and DB connection
+├── services/          # Business logic (Scheduler, AI request)
+└── middlewares/       # Middleware layers (Logging, Throttling)
