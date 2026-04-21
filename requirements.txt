@@ -1,6 +1,6 @@
 aiogram==3.24.0
 aiogram_calendar==0.6.0
-python-dotenv==1.2.1
+python-dotenv==1.2.2
 SQLAlchemy==2.0.45
 aiosqlite==0.22.1
 redis==7.1.0
